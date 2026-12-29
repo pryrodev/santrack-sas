@@ -2,7 +2,7 @@ import { PlatformModules } from "@/features/platform/modules/PlatformModules";
 import { getPlatformContext, getPlatformModuleData } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Business Modules — SANTRACK" };
+export const metadata = { title: "Business Module Marketplace — SANTRACK" };
 
 export default async function PlatformModulesPage() {
   const context = await getPlatformContext();
@@ -21,8 +21,8 @@ export default async function PlatformModulesPage() {
   return (
     <main className="mx-auto flex w-full max-w-container-max flex-col gap-5 p-md md:p-lg">
       <div>
-        <h1 className="font-headline-xl text-headline-xl text-on-surface">Business modules</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Configure the reusable SANTRACK domains available to each business workspace.</p>
+        <h1 className="font-headline-xl text-headline-xl text-on-surface">Business module marketplace</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Manage the business modules SANTRACK offers to workspaces.</p>
       </div>
       <PlatformModules modules={modules} companies={companies} canManage={hasPlatformPermission(context.roles, "modules.manage")} />
     </main>

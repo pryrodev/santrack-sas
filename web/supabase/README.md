@@ -23,3 +23,9 @@ authenticate the CLI first with `supabase link` and `supabase login` when needed
 For a running local Supabase stack, use `pnpm db:push:local`. This applies pending
 migrations without resetting local data. Do not use `supabase db reset` against a
 database whose data you need to keep.
+
+## Email delivery
+
+SANTRACK sends authentication and platform emails through Resend. See
+[EMAIL.md](./EMAIL.md) for the sender domain, template aliases, secret names,
+and Supabase Auth Hook deployment steps.

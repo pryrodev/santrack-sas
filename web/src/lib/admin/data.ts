@@ -270,6 +270,7 @@ export type PlatformModule = {
   defaultEnabled: boolean;
   available: boolean;
   sortOrder: number;
+  assignedWorkspaceCount: number;
 };
 export type PlatformModuleCompany = {
   organizationId: string;
@@ -301,6 +302,7 @@ export async function getPlatformModuleData(): Promise<{
     defaultEnabled: module.default_enabled,
     available: module.available,
     sortOrder: module.sort_order,
+    assignedWorkspaceCount: 0,
   }));
   const explicitAssignments = new Map<string, Map<string, boolean>>();
   for (const assignment of assignmentResult.data ?? []) {
@@ -314,9 +316,18 @@ export async function getPlatformModuleData(): Promise<{
       organizationId: organization.id,
       company: organization.name,
       companyActive: organization.is_active,
-      enabledModules: modules.filter((module) => module.available && (assignments?.get(module.key) ?? module.defaultEnabled)).map((module) => module.key),
+      enabledModules: modules.filter((module) => assignments?.has(module.key)
+        ? assignments.get(module.key) === true
+        : module.available && module.defaultEnabled).map((module) => module.key),
     };
   });
+  const assignedWorkspaceCounts = new Map<string, number>();
+  for (const company of companies) {
+    for (const moduleKey of company.enabledModules) {
+      assignedWorkspaceCounts.set(moduleKey, (assignedWorkspaceCounts.get(moduleKey) ?? 0) + 1);
+    }
+  }
+  for (const module of modules) module.assignedWorkspaceCount = assignedWorkspaceCounts.get(module.key) ?? 0;
   return { modules, companies };
 }
 
@@ -812,7 +823,9 @@ export async function getCompanyDetail(orgId: string): Promise<CompanyDetail | n
   const explicitModules = new Map((moduleAssignments.data ?? []).map((assignment) => [assignment.module_key, assignment.enabled] as const));
   const enabledModules = canReadModules
     ? (moduleCatalog.data ?? [])
-        .filter((module) => module.available && (explicitModules.get(module.module_key) ?? module.default_enabled))
+        .filter((module) => explicitModules.has(module.module_key)
+          ? explicitModules.get(module.module_key) === true
+          : module.available && module.default_enabled)
         .map((module) => ({ key: module.module_key, name: module.name }))
     : null;
 

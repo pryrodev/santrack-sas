@@ -29,7 +29,7 @@ export default async function LoginPage({
         </div>
 
         {/* Form */}
-        <div className="relative z-20 flex min-w-0 items-center justify-center p-md glass-panel sm:p-xl">
+        <div className="relative z-20 flex min-w-0 items-center justify-center bg-surface p-md sm:p-xl">
           <div className="w-full max-w-[420px] bg-surface rounded-xl shadow-xs border border-outline-variant p-xl">
             <div className="lg:hidden mb-lg text-center">
               <h1 className="font-headline-xl-mobile text-headline-xl-mobile text-primary">

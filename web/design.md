@@ -11,11 +11,13 @@ Standard visual rules for SANTRACK's web UI (`web/`). Follow these guidelines fo
 | **Header (`TopBar`)** | `bg-white border-b border-gray-200` | Sticky `h-[52px]` top bar; no tinted green backgrounds. |
 | **Main content** | `bg-white` | Clean white canvas inside `AppShell` and `body`. |
 | **Sidebar** | `bg-gray-50/80 border-r border-gray-200 w-[248px]` | Fixed `248px` desktop width (`md:ml-[248px]` offset in `AppShell`). Matches the outer frame gray. |
-| **Frame outer container** | `bg-gray-50/80 border border-gray-200 rounded-xl p-1.5` | Concentric outer frame used by `StatCards` and grouped panels. |
-| **Frame inner panel** | `bg-white border border-gray-200 rounded-[8px]` | Sits snugly inside the outer frame with tight `6px` spacing. |
+| **Frame outer container** | `bg-gray-50/80 border border-gray-200 rounded-xl p-1.5 shadow-2xs` | Required concentric outer frame for `StatCards`, grouped settings sections, accordions, and other multi-panel surfaces. |
+| **Frame inner panel** | `bg-white border border-gray-200 rounded-[8px]` | Sits snugly inside the outer frame with tight `6px` spacing. Keep the inner panel visibly distinct; do not flatten framed surfaces into a single border or an unframed white block. |
 | **All borders & dividers** | `border-gray-200` / `divide-gray-200` (`#e5e7eb`) | Mapped globally to `--color-outline-variant` and `--color-surface-container-highest` in `web/src/app/globals.css`. |
 
 **Surface token rule:** `--color-background`, `--color-surface`, and `--color-surface-bright` are white (`#ffffff`). Container surfaces use neutral grays (`#f9fafb`, `#f3f4f6`, `#e5e7eb`). Do not use green-tinted surface values; green is reserved for brand and semantic accent colors.
+
+**Frame rule:** When a page groups multiple sections or controls into one surface, wrap the content in the outer frame and place the sections inside a rounded, bordered white inner panel. Apply the outer shell and inner panel as a pair. Internal section separators stay gray and do not replace the two-layer frame.
 
 > **Important:** Do **not** rely on undefined semantic tokens like `bg-accent`, `text-foreground`, `bg-popover`, or `ring-foreground/10` — in Tailwind v4 they fall back to `currentColor` (solid dark text color) or produce missing hover states. Use explicit theme tokens from `globals.css` or standard Tailwind utilities (`gray-*`, `white`, `emerald-*`, `rose-*`, `amber-*`, `red-*`).
 
@@ -98,3 +100,8 @@ Use `StatCards` (`web/src/components/StatCards.tsx`) for KPI snapshots and group
 - Use the shared `StatusBadge` for persisted status, priority, and severity values.
 - Height `22px`, `6px` radius, `7px` left and `8px` right padding.
 - Use a `6px` semantic dot and a `6px` gap before the label. Keep status meaning in the semantic badge variant.
+
+## 7. Notifications
+
+- Use the shared Sonner toaster from the root layout, positioned at the top right.
+- All toast event types use a white surface, on-surface text, and a gray border. Keep semantic icons and accents, but do not tint the toast background by event type.

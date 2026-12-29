@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Icon } from "./Icon";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 export const fieldCls =
   "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
@@ -63,10 +63,10 @@ export function CrudDialog({
       if (!result.ok) throw new Error(result.error);
       return result;
     },
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       if (invalidateQueryKey) await queryClient.invalidateQueries({ queryKey: invalidateQueryKey });
       setOpen(false);
-      toast.success("Changes saved.");
+      toast.success(result.message ?? "Changes saved.");
     },
   });
   const pending = mutation.isPending;

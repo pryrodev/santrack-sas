@@ -1,7 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "./database.types";
-import { USER_ID_HEADER } from "./constants";
+import { PATHNAME_HEADER, USER_ID_HEADER } from "./constants";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
@@ -48,6 +48,7 @@ export async function updateSession(request: NextRequest) {
   // caller can never spoof identity — only this middleware may set it.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete(USER_ID_HEADER);
+  requestHeaders.delete(PATHNAME_HEADER);
 
   // If Supabase isn't configured yet, don't gate anything (design-preview mode).
   const supabaseKey =
@@ -96,6 +97,7 @@ export async function updateSession(request: NextRequest) {
   // active org without a second auth.getUser() round-trip.
   if (user) {
     requestHeaders.set(USER_ID_HEADER, user.id);
+    requestHeaders.set(PATHNAME_HEADER, pathname);
     const moduleKey = requiredModule(pathname);
     if (moduleKey) {
       const { data: membership, error: membershipError } = await supabase

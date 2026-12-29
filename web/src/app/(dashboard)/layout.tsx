@@ -1,10 +1,13 @@
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
 import { getPlatformAuditLogs, getPlatformContext, getPlatformRuntimeSettings } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { getActiveOrg } from "@/lib/org";
 import { getAuditLogs, getProfile } from "@/lib/data";
 import { signOut } from "@/lib/auth/actions";
+import { PATHNAME_HEADER } from "@/lib/supabase/constants";
 
 export default async function DashboardLayout({
   children,
@@ -50,6 +53,14 @@ export default async function DashboardLayout({
   }
   if (runtimeSettings.maintenanceMode && !isPlatformAdmin) {
     return <MaintenanceScreen supportEmail={runtimeSettings.supportEmail} platformName={runtimeSettings.platformName} />;
+  }
+  const currentPath = (await headers()).get(PATHNAME_HEADER);
+  const isPlatformArea = currentPath === "/settings" || currentPath?.startsWith("/platform/") || currentPath === "/platform";
+  if (org?.role === "owner" && org.businessProfileComplete === false && currentPath !== "/onboarding" && !isPlatformArea) {
+    redirect("/onboarding");
+  }
+  if (org?.role === "owner" && org.businessProfileComplete === true && currentPath === "/onboarding") {
+    redirect("/dashboard");
   }
 
   return (

@@ -1,21 +1,25 @@
 "use client";
 
 import { useState } from "react";
+import { Tabs } from "@base-ui/react/tabs";
 import { Icon } from "@/components/Icon";
 import { SettingsForm } from "./SettingsForm";
 import { ProfileForm } from "./ProfileForm";
 import { SettingsCard } from "@/components/SettingsCard";
 import { PlatformAdmins } from "@/features/platform/admins/PlatformAdmins";
 import { PlatformSettingsForm } from "@/features/platform/settings/PlatformSettingsForm";
+import { PlatformEmailSettings } from "@/features/platform/email/PlatformEmailSettings";
+import type { PlatformEmailOverview } from "@/features/platform/email/server";
 import type { PlatformAdminRow, PlatformSettings } from "@/lib/admin/data";
 
-type Tab = "profile" | "workspace" | "preferences" | "system" | "roles";
+type Tab = "profile" | "workspace" | "preferences" | "system" | "email" | "roles";
 
 export function SettingsTabs({
   org,
   profile,
   canManage,
   platformSettings,
+  platformEmail,
   platformAdmins,
   canManagePlatformAdmins,
   initialTab,
@@ -24,6 +28,7 @@ export function SettingsTabs({
   profile: { name: string; avatarUrl: string | null };
   canManage: boolean;
   platformSettings: PlatformSettings | null;
+  platformEmail: PlatformEmailOverview | null;
   platformAdmins: PlatformAdminRow[] | null;
   canManagePlatformAdmins: boolean;
   initialTab: Tab;
@@ -34,36 +39,39 @@ export function SettingsTabs({
     ...(org ? [{ key: "workspace" as const, icon: "tune", label: "Workspace" }] : []),
     ...(org ? [{ key: "preferences" as const, icon: "palette", label: "Preferences" }] : []),
     ...(platformSettings ? [{ key: "system" as const, icon: "settings", label: "System" }] : []),
+    ...(platformEmail ? [{ key: "email" as const, icon: "mail", label: "Email" }] : []),
     ...(platformAdmins ? [{ key: "roles" as const, icon: "manage_accounts", label: "Admin roles" }] : []),
   ];
 
   return (
-    <div className="grid grid-cols-1 items-start gap-md lg:grid-cols-12 lg:gap-lg">
+    <Tabs.Root
+      value={tab}
+      onValueChange={(value) => setTab(value as Tab)}
+      className="grid grid-cols-1 items-start gap-md lg:grid-cols-12 lg:gap-lg"
+    >
       <div className="lg:col-span-3 lg:sticky lg:top-6">
-        <nav aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto no-scrollbar lg:flex-col">
+        <Tabs.List aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto no-scrollbar lg:flex-col">
           {tabs.map((item) => (
-            <button
+            <Tabs.Tab
               key={item.key}
-              type="button"
-              aria-current={tab === item.key ? "page" : undefined}
-              onClick={() => setTab(item.key)}
-              className={`flex items-center gap-sm rounded-xl px-sm py-2 font-body-md text-body-md transition-colors whitespace-nowrap ${tab === item.key ? "border border-outline-variant/30 bg-surface text-primary shadow-xs font-medium" : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"}`}
+              value={item.key}
+              className="flex shrink-0 items-center gap-sm rounded-xl border border-transparent px-sm py-2 font-body-md text-body-md text-on-surface-variant whitespace-nowrap transition-colors hover:bg-surface-container hover:text-on-surface data-active:border-outline-variant/30 data-active:bg-surface data-active:font-medium data-active:text-primary data-active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none"
             >
-              <Icon name={item.icon} filled={tab === item.key} className={tab === item.key ? "text-primary" : ""} />
+              <Icon name={item.icon} filled={tab === item.key} className="text-current" />
               {item.label}
-            </button>
+            </Tabs.Tab>
           ))}
-        </nav>
+        </Tabs.List>
       </div>
 
       <div className="flex min-w-0 flex-col gap-xl lg:col-span-9">
-        {tab === "profile" && (
+        <Tabs.Panel value="profile" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <SettingsCard title="Your Profile" subtitle={org ? "How you appear across the workspace." : "Your SANTRACK account details."}>
             <ProfileForm name={profile.name} avatarUrl={profile.avatarUrl} />
           </SettingsCard>
-        )}
+        </Tabs.Panel>
 
-        {tab === "workspace" && org && (
+        {org ? <Tabs.Panel value="workspace" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <>
             <SettingsCard title="General Information" subtitle={`Configure your organization.${!canManage ? " Only owners and admins can edit these." : ""}`}>
               <SettingsForm name={org.name} currency={org.currency} taxRate={org.taxRate} canManage={canManage} />
@@ -76,9 +84,9 @@ export function SettingsTabs({
               </div>
             </SettingsCard>
           </>
-        )}
+        </Tabs.Panel> : null}
 
-        {tab === "preferences" && (
+        <Tabs.Panel value="preferences" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <SettingsCard title="Preferences" subtitle="Appearance and notification preferences (saved on this device).">
             <div className="p-lg flex flex-col gap-md">
               <PrefRow icon="dark_mode" title="Theme" desc="Follows your system light/dark setting automatically." control={<span className="font-label-md text-label-md text-on-surface-variant">System</span>} />
@@ -87,17 +95,21 @@ export function SettingsTabs({
               <PrefToggle icon="volume_up" title="Sound on new sale" desc="Play a chime at the POS on checkout." />
             </div>
           </SettingsCard>
-        )}
+        </Tabs.Panel>
 
-        {tab === "system" && platformSettings && (
+        {platformSettings ? <Tabs.Panel value="system" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <PlatformSettingsForm initialSettings={platformSettings} />
-        )}
+        </Tabs.Panel> : null}
 
-        {tab === "roles" && platformAdmins && (
+        {platformEmail ? <Tabs.Panel value="email" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+          <PlatformEmailSettings initialOverview={platformEmail} />
+        </Tabs.Panel> : null}
+
+        {platformAdmins ? <Tabs.Panel value="roles" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
           <PlatformAdmins admins={platformAdmins} canManage={canManagePlatformAdmins} />
-        )}
+        </Tabs.Panel> : null}
       </div>
-    </div>
+    </Tabs.Root>
   );
 }
 

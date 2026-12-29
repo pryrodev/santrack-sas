@@ -101,6 +101,87 @@ export type Database = {
         Update: { description?: string; key?: string; updated_at?: string; updated_by?: string | null; value?: Json }
         Relationships: []
       }
+      platform_email_settings: {
+        Row: {
+          api_key_ciphertext: string | null
+          api_key_iv: string | null
+          from_email: string
+          from_name: string
+          sender_domain: string
+          singleton: boolean
+          template_ids: Json
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          api_key_ciphertext?: string | null
+          api_key_iv?: string | null
+          from_email?: string
+          from_name?: string
+          sender_domain?: string
+          singleton?: boolean
+          template_ids?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          api_key_ciphertext?: string | null
+          api_key_iv?: string | null
+          from_email?: string
+          from_name?: string
+          sender_domain?: string
+          singleton?: boolean
+          template_ids?: Json
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      platform_email_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          html_body: string
+          id: string
+          name: string
+          published_at: string | null
+          status: string
+          subject: string
+          template_key: string
+          text_body: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          html_body: string
+          id?: string
+          name: string
+          published_at?: string | null
+          status?: string
+          subject: string
+          template_key: string
+          text_body?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          html_body?: string
+          id?: string
+          name?: string
+          published_at?: string | null
+          status?: string
+          subject?: string
+          template_key?: string
+          text_body?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       platform_modules: {
         Row: {
           available: boolean
@@ -141,6 +222,7 @@ export type Database = {
           enabled: boolean
           module_key: string
           organization_id: string
+          source: string
           updated_at: string
         }
         Insert: {
@@ -149,6 +231,7 @@ export type Database = {
           enabled?: boolean
           module_key: string
           organization_id: string
+          source?: string
           updated_at?: string
         }
         Update: {
@@ -157,11 +240,50 @@ export type Database = {
           enabled?: boolean
           module_key?: string
           organization_id?: string
+          source?: string
           updated_at?: string
         }
         Relationships: [
           { foreignKeyName: "organization_modules_module_key_fkey"; columns: ["module_key"]; isOneToOne: false; referencedRelation: "platform_modules"; referencedColumns: ["module_key"] },
           { foreignKeyName: "organization_modules_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+        ]
+      }
+      organization_business_profiles: {
+        Row: {
+          business_type: string
+          completed_at: string
+          manages_finances: boolean
+          organization_id: string
+          team_size_range: string
+          tracks_inventory: boolean
+          updated_at: string
+          uses_suppliers: boolean
+          wants_loyalty: boolean
+        }
+        Insert: {
+          business_type: string
+          completed_at?: string
+          manages_finances?: boolean
+          organization_id: string
+          team_size_range: string
+          tracks_inventory?: boolean
+          updated_at?: string
+          uses_suppliers?: boolean
+          wants_loyalty?: boolean
+        }
+        Update: {
+          business_type?: string
+          completed_at?: string
+          manages_finances?: boolean
+          organization_id?: string
+          team_size_range?: string
+          tracks_inventory?: boolean
+          updated_at?: string
+          uses_suppliers?: boolean
+          wants_loyalty?: boolean
+        }
+        Relationships: [
+          { foreignKeyName: "organization_business_profiles_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: true; referencedRelation: "organizations"; referencedColumns: ["id"] },
         ]
       }
       platform_subscriptions: {
@@ -1263,6 +1385,19 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+      }
+      complete_business_onboarding: {
+        Args: {
+          p_business_type: string
+          p_manages_finances: boolean
+          p_module_keys: string[]
+          p_organization_id: string
+          p_team_size_range: string
+          p_tracks_inventory: boolean
+          p_uses_suppliers: boolean
+          p_wants_loyalty: boolean
+        }
+        Returns: undefined
       }
       delete_empty_warehouse: {
         Args: { p_organization_id: string; p_warehouse_id: string }
