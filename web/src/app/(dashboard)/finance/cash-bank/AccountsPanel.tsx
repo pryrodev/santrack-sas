@@ -36,7 +36,7 @@ export function AccountsPanel({
         {canManage && (
           <button
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors font-label-md text-label-md shadow-sm"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors font-label-md text-label-md shadow-xs"
           >
             <Icon name="add" size={16} /> New Account
           </button>
@@ -103,7 +103,7 @@ function AccountCard({
   }
 
   return (
-    <div className={`rounded-xl border p-md shadow-sm ${account.isActive ? "bg-surface border-outline-variant" : "bg-surface-container-low border-outline-variant/60 opacity-75"}`}>
+    <div className={`rounded-xl border p-md shadow-xs ${account.isActive ? "bg-surface border-outline-variant" : "bg-surface-container-low border-outline-variant/60 opacity-75"}`}>
       <div className="flex items-start justify-between mb-sm">
         <div className="flex items-center gap-sm min-w-0">
           <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${meta.badge}`}>
@@ -219,7 +219,7 @@ function CreateDialog({ onClose }: { onClose: () => void }) {
 
           <div className="flex items-center justify-end gap-sm pt-xs">
             <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-high transition-colors">Cancel</button>
-            <button type="submit" disabled={pending} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-sm">
+            <button type="submit" disabled={pending} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-xs">
               <Icon name={pending ? "hourglass_empty" : "add"} size={16} />
               {pending ? "Adding…" : "Add account"}
             </button>

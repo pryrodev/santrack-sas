@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { recordReturn } from "@/lib/workflows/actions";
 
-export const metadata = { title: "Sales Returns — Inventory Pro" };
+export const metadata = { title: "Sales Returns — SANTRACK" };
 
 export default async function SalesReturnsPage() {
   const org = await getActiveOrg();
@@ -45,7 +45,7 @@ export default async function SalesReturnsPage() {
         <Kpi label="Units Restocked" value={totalUnits.toLocaleString()} icon="inventory_2" tone="positive" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Return History</h3>
         </div>
@@ -101,7 +101,7 @@ function NewReturnDialog({ products, warehouses }: { products: (Option & { sku: 
       title="Record a Customer Return"
       submitLabel="Record Return"
       action={recordReturn}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
         <label className={labelCls}>Product *</label>

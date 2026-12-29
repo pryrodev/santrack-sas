@@ -10,7 +10,7 @@ import { updateProduct, deleteProduct } from "@/lib/products/actions";
 import { ProductForm } from "../../ProductForm";
 import { DeleteProductButton } from "../../DeleteProductButton";
 
-export const metadata = { title: "Edit Product — Inventory Pro" };
+export const metadata = { title: "Edit Product — SANTRACK" };
 
 export default async function EditProductPage({
   params,

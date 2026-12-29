@@ -6,7 +6,7 @@ import { getMembers, type MemberRole } from "@/lib/data";
 import { createOrgUser } from "@/lib/admin/actions";
 import { RoleSelect } from "./RoleSelect";
 
-export const metadata = { title: "Roles & Permissions — Inventory Pro" };
+export const metadata = { title: "Roles & Permissions — SANTRACK" };
 
 const ROLE_INFO: Record<MemberRole, { desc: string; caps: string[] }> = {
   owner: { desc: "Full control of the workspace and billing.", caps: ["Everything admins can do", "Transfer or delete the workspace"] },
@@ -44,7 +44,7 @@ export default async function RolesPage() {
         {/* Roles list */}
         <div className="w-full lg:w-80 flex flex-col gap-md min-h-0">
           <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">Roles</h3>
-          <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+          <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
             <div className="p-sm flex flex-col gap-xs">
               {ROLE_ORDER.map((role) => {
                 const info = ROLE_INFO[role];
@@ -64,7 +64,7 @@ export default async function RolesPage() {
         </div>
 
         {/* Members + capabilities */}
-        <div className="flex-1 bg-surface border border-outline-variant rounded-xl shadow-sm flex flex-col min-h-0 overflow-hidden">
+        <div className="flex-1 bg-surface border border-outline-variant rounded-xl shadow-xs flex flex-col min-h-0 overflow-hidden">
           <div className="px-lg py-lg border-b border-outline-variant bg-surface-container-lowest">
             <h3 className="text-headline-lg font-headline-lg text-on-surface">Team Members</h3>
             <p className="text-on-surface-variant font-body-sm text-body-sm mt-1">
@@ -148,7 +148,7 @@ function CreateUserDialog() {
       title="Add a Team Member"
       submitLabel="Create User"
       action={createOrgUser}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <p className="font-body-sm text-body-sm text-on-surface-variant -mt-xs">
         Creates a login for this workspace. Share the email and password with them; they can change it later.

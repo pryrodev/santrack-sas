@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getPlatformRuntimeSettings } from "@/lib/admin/data";
 
 function configured() {
   return (
@@ -34,6 +35,14 @@ export async function signUp(formData: FormData) {
   const companyName = String(formData.get("company_name") ?? "");
 
   if (!configured()) redirect("/dashboard");
+
+  const platformSettings = await getPlatformRuntimeSettings();
+  if (platformSettings.maintenanceMode) {
+    redirect("/register?error=Workspace%20registration%20is%20paused%20during%20maintenance.");
+  }
+  if (!platformSettings.allowWorkspaceSignup) {
+    redirect("/register?error=Workspace%20registration%20is%20currently%20closed.");
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({

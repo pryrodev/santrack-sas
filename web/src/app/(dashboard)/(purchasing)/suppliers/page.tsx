@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getSuppliers } from "@/lib/data";
 import { AddSupplierDialog } from "@/components/AddSupplierDialog";
 
-export const metadata = { title: "Supplier — Inventory Pro" };
+export const metadata = { title: "Supplier — SANTRACK" };
 
 type PoStatus = "In Transit" | "Processing" | "Awaiting Approval";
 
@@ -53,19 +53,19 @@ export default async function SupplierDetailPage() {
           </p>
         </div>
         <div className="flex items-center gap-sm mt-4 md:mt-0">
-          <Link href="/purchases" className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-2 shadow-sm">
+          <Link href="/purchases" className="px-4 py-2 rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-colors flex items-center gap-2 shadow-xs">
             <Icon name="receipt_long" size={18} /> Purchases
           </Link>
-          <AddSupplierDialog triggerClassName="px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-sm" />
+          <AddSupplierDialog triggerClassName="px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-xs" />
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg">
         {/* Profile */}
-        <section className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-lg shadow-sm flex flex-col h-full relative overflow-hidden">
+        <section className="lg:col-span-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-lg shadow-xs flex flex-col h-full relative overflow-hidden">
           <div className="absolute top-0 left-0 right-0 h-1 bg-secondary-container" />
           <div className="flex items-center gap-md mb-6">
-            <div className="w-16 h-16 rounded-xl border border-outline-variant bg-secondary-fixed text-on-secondary-fixed flex-shrink-0 flex items-center justify-center font-headline-lg font-bold">
+            <div className="w-16 h-16 rounded-xl border border-outline-variant bg-secondary-fixed text-on-secondary-fixed shrink-0 flex items-center justify-center font-headline-lg font-bold">
               {name.slice(0, 2).toUpperCase()}
             </div>
             <div>
@@ -108,7 +108,7 @@ export default async function SupplierDetailPage() {
         <section className="lg:col-span-8 flex flex-col gap-lg">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
             <PerfCard label="YTD Spend" icon="payments" iconCls="text-secondary" value="$1.2M" note="+14% vs last year" noteCls="text-primary" noteIcon="trending_up" />
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm flex flex-col justify-between">
+            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs flex flex-col justify-between">
               <div className="flex justify-between items-start mb-4">
                 <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">On-Time Delivery</span>
                 <Icon name="local_shipping" className="text-primary" />
@@ -129,7 +129,7 @@ export default async function SupplierDetailPage() {
           </div>
 
           {/* Spend history */}
-          <div className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm min-h-[200px] flex flex-col">
+          <div className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs min-h-[200px] flex flex-col">
             <div className="flex justify-between items-center mb-4">
               <h3 className="font-headline-lg text-headline-lg text-on-surface">Spend History (Trailing 12 Mo)</h3>
               <button className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
@@ -146,7 +146,7 @@ export default async function SupplierDetailPage() {
         </section>
 
         {/* PO table */}
-        <section className="lg:col-span-12 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-4">
+        <section className="lg:col-span-12 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-4">
           <div className="p-6 border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Active Purchase Orders</h3>
             <button className="font-label-md text-label-md text-primary hover:text-primary-fixed-dim transition-colors flex items-center gap-1">
@@ -176,7 +176,7 @@ export default async function SupplierDetailPage() {
                     </td>
                     <td className={`py-4 px-6 ${p.etaItalic ? "text-on-surface-variant italic" : ""}`}>{p.eta}</td>
                     <td className="py-4 px-6 text-right">
-                      <button className="opacity-0 group-hover:opacity-100 p-1.5 rounded bg-surface border border-outline-variant text-on-surface hover:text-primary transition-all">
+                      <button className="opacity-0 group-hover:opacity-100 p-1.5 rounded-sm bg-surface border border-outline-variant text-on-surface hover:text-primary transition-all">
                         <Icon name="visibility" size={18} />
                       </button>
                     </td>
@@ -229,7 +229,7 @@ function PerfCard({
   noteIcon: string;
 }) {
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-sm flex flex-col justify-between">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs flex flex-col justify-between">
       <div className="flex justify-between items-start mb-4">
         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</span>
         <Icon name={icon} className={iconCls} />

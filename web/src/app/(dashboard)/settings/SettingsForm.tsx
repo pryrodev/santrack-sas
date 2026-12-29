@@ -7,7 +7,7 @@ import { updateOrgSettings } from "@/lib/settings/actions";
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "AED", "NGN", "KES", "ZAR", "JPY", "CNY"];
 
 const inputCls =
-  "w-full px-md py-3 bg-surface-bright border border-outline-variant/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-sm font-body-md text-body-md text-on-surface";
+  "w-full px-md py-3 bg-surface-bright border border-outline-variant/80 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-xs font-body-md text-body-md text-on-surface";
 
 export function SettingsForm({
   name,
@@ -73,7 +73,7 @@ export function SettingsForm({
         <button
           type="submit"
           disabled={pending || !canManage}
-          className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-sm disabled:opacity-60"
+          className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-xs disabled:opacity-60"
         >
           {pending ? "Saving…" : canManage ? "Save Changes" : "Read-only"}
         </button>

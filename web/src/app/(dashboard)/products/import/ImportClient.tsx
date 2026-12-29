@@ -84,12 +84,12 @@ export function ImportClient() {
     }
   }
 
-  const inputCls = "bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent w-full";
+  const inputCls = "bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-on-surface font-body-sm text-body-sm focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent w-full";
 
   // Success screen
   if (result?.ok) {
     return (
-      <div className="bg-surface border border-outline-variant rounded-xl p-xl text-center shadow-sm max-w-lg mx-auto">
+      <div className="bg-surface border border-outline-variant rounded-xl p-xl text-center shadow-xs max-w-lg mx-auto">
         <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-md"><Icon name="task_alt" size={32} filled /></div>
         <h2 className="font-headline-lg text-headline-lg text-on-surface mb-sm">Import complete</h2>
         <div className="grid grid-cols-2 gap-md my-lg text-left">
@@ -125,7 +125,7 @@ export function ImportClient() {
       ) : (
         <>
           {/* Mapping */}
-          <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+          <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
             <div className="flex items-center justify-between mb-md">
               <div className="flex items-center gap-2 min-w-0">
                 <Icon name="description" className="text-primary shrink-0" />
@@ -150,7 +150,7 @@ export function ImportClient() {
           </div>
 
           {/* Preview */}
-          <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
             <div className="p-md border-b border-outline-variant bg-surface-container-lowest font-headline-lg text-headline-lg text-on-surface">Preview <span className="font-body-sm text-body-sm text-on-surface-variant">(first 12 of {mapped.length})</span></div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse min-w-[560px]">
@@ -179,7 +179,7 @@ export function ImportClient() {
             <p className="font-body-sm text-body-sm text-on-surface-variant">
               Ready to import <b className="text-on-surface">{distinctItems}</b> products. Duplicate names already in your catalog are skipped. Negative quantities are set to 0. SKUs are auto-generated.
             </p>
-            <button onClick={runImport} disabled={busy || !cols.item || mapped.length === 0} className="px-lg py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-sm flex items-center gap-2">
+            <button onClick={runImport} disabled={busy || !cols.item || mapped.length === 0} className="px-lg py-2.5 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-xs flex items-center gap-2">
               <Icon name={busy ? "hourglass_empty" : "cloud_upload"} size={18} />
               {busy ? "Importing…" : `Import ${distinctItems} products`}
             </button>

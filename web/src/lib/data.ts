@@ -1,4 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
+import { money } from "@/lib/money";
+export { money } from "@/lib/money";
+import { getSalesBalance } from "@/features/sales/types";
+import type { SalesOrderRow, SalesStatus, SalesPayment, OrderItemRow, SalesOrderDetail } from "@/features/sales/types";
+export type { SalesOrderRow, SalesStatus, SalesPayment, OrderItemRow, OrderPayment, SalesOrderDetail } from "@/features/sales/types";
 
 export type StockStatus = "in" | "low" | "out";
 
@@ -131,15 +136,6 @@ export async function getDashboardMetrics(orgId: string): Promise<DashboardMetri
     lowStockItems: lowStockItems.slice(0, 3),
     topProducts,
   };
-}
-
-/** Currency formatting that respects the org currency. */
-export function money(amount: number, currency = "USD"): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
-  }).format(amount);
 }
 
 export function compactMoney(amount: number, currency = "USD"): string {
@@ -928,25 +924,6 @@ export async function getReportsData(orgId: string): Promise<ReportsData> {
 // ---------------------------------------------------------------------------
 // Sales orders (with due/pending tracking)
 // ---------------------------------------------------------------------------
-export type SalesStatus = "draft" | "processing" | "completed" | "refunded" | "cancelled";
-export type SalesPayment = "cash" | "card" | "mobile" | "credit" | "bank" | null;
-
-export type SalesOrderRow = {
-  id: string;
-  orderNumber: string;
-  customerName: string;
-  total: number;
-  status: SalesStatus;
-  paymentMethod: SalesPayment;
-  date: string;
-  time: string;
-  paidAmount: number; // sum of income recorded against this order
-  dueAmount: number; // remaining balance owed
-  paid: boolean; // fully settled (nothing left owed)
-  isDue: boolean; // still owes something (fully or partially unpaid)
-  partiallyPaid: boolean; // some money in, but not the whole total
-};
-
 export async function getSalesOrders(orgId: string, limit = 100): Promise<SalesOrderRow[]> {
   const supabase = await createClient();
   const [ordersRes, txRes] = await Promise.all([
@@ -983,10 +960,6 @@ export async function getSalesOrders(orgId: string, limit = 100): Promise<SalesO
 
   return rows.map((r) => {
     const paidAmount = Math.round((paidByRef.get(r.order_number) ?? 0) * 100) / 100;
-    const dueAmount = Math.max(0, Math.round((r.total - paidAmount) * 100) / 100);
-    const settled = r.status !== "cancelled" && r.status !== "refunded";
-    const paid = settled && dueAmount <= 0.005;
-    const isDue = settled && dueAmount > 0.005;
     return {
       id: r.id,
       orderNumber: r.order_number,
@@ -996,11 +969,7 @@ export async function getSalesOrders(orgId: string, limit = 100): Promise<SalesO
       paymentMethod: r.payment_method,
       date: fmtDate(r.created_at),
       time: fmtTime(r.created_at),
-      paidAmount,
-      dueAmount,
-      paid,
-      isDue,
-      partiallyPaid: isDue && paidAmount > 0.005,
+      ...getSalesBalance(r.total, paidAmount, r.status),
     };
   });
 }
@@ -1008,44 +977,6 @@ export async function getSalesOrders(orgId: string, limit = 100): Promise<SalesO
 // ---------------------------------------------------------------------------
 // Single sales order — items + payment history
 // ---------------------------------------------------------------------------
-export type OrderItemRow = {
-  name: string;
-  sku: string | null;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-};
-export type OrderPayment = {
-  id: string;
-  amount: number;
-  date: string;
-  time: string;
-  description: string | null;
-  accountName: string | null;
-};
-export type SalesOrderDetail = {
-  id: string;
-  orderNumber: string;
-  status: SalesStatus;
-  paymentMethod: SalesPayment;
-  subtotal: number;
-  discount: number;
-  tax: number;
-  total: number;
-  createdAt: string;
-  date: string;
-  time: string;
-  customer: { name: string; phone: string | null; email: string | null } | null;
-  warehouseName: string | null;
-  items: OrderItemRow[];
-  payments: OrderPayment[];
-  paidAmount: number;
-  dueAmount: number;
-  paid: boolean;
-  isDue: boolean;
-  partiallyPaid: boolean;
-};
-
 export async function getSalesOrderDetail(orgId: string, id: string): Promise<SalesOrderDetail | null> {
   const supabase = await createClient();
 
@@ -1100,10 +1031,7 @@ export async function getSalesOrderDetail(orgId: string, id: string): Promise<Sa
   });
 
   const paidAmount = Math.round(payRows.reduce((s, t) => s + Number(t.amount), 0) * 100) / 100;
-  const dueAmount = Math.max(0, Math.round((o.total - paidAmount) * 100) / 100);
-  const settled = o.status !== "cancelled" && o.status !== "refunded";
-  const paid = settled && dueAmount <= 0.005;
-  const isDue = settled && dueAmount > 0.005;
+  const balance = getSalesBalance(o.total, paidAmount, o.status);
 
   return {
     id: o.id,
@@ -1128,11 +1056,7 @@ export async function getSalesOrderDetail(orgId: string, id: string): Promise<Sa
       description: t.description,
       accountName: t.account_id ? accById.get(t.account_id) ?? null : null,
     })),
-    paidAmount,
-    dueAmount,
-    paid,
-    isDue,
-    partiallyPaid: isDue && paidAmount > 0.005,
+    ...balance,
   };
 }
 

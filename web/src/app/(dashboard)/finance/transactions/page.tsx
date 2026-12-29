@@ -3,7 +3,7 @@ import { loadFinance } from "@/lib/finance/data";
 import { RecordTransactionDialog } from "@/components/finance/RecordTransactionDialog";
 import { TransactionsTable, type TxnView } from "./TransactionsTable";
 
-export const metadata = { title: "Transactions — Inventory Pro" };
+export const metadata = { title: "Transactions — SANTRACK" };
 
 export default async function TransactionsPage() {
   const org = await getActiveOrg();

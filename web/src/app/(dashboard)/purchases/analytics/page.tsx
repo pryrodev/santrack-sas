@@ -6,7 +6,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { getPurchaseAnalytics, getSupplierAnalytics } from "@/lib/reports/data";
 
-export const metadata = { title: "Purchase Analytics — Inventory Pro" };
+export const metadata = { title: "Purchase Analytics — SANTRACK" };
 
 export default async function PurchaseAnalyticsPage() {
   const org = await getActiveOrg();
@@ -30,22 +30,22 @@ export default async function PurchaseAnalyticsPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Purchase Spend Trend</h3>
           <div className="h-[280px]"><TrendLine labels={p.byMonth.map((m) => m.label)} values={p.byMonth.map((m) => Math.round(m.value))} label="Spend" color="#1f6f8b" /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Spend</h3>
           <div className="h-[280px]"><RevenueExpenseBars labels={p.byMonth.map((m) => m.label)} income={p.byMonth.map(() => 0)} expense={p.byMonth.map((m) => Math.round(m.value))} /></div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Top Suppliers by Spend</h3>
           <RankBars rows={sup.ranking.slice(0, 8).map((r) => ({ label: r.name, value: r.value, display: money(r.value, currency), sub: `${r.orders} orders · ${r.received} received` }))} emptyText="No supplier spend yet." color="#1f6f8b" />
         </div>
-        <div className="bg-gradient-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-sm">
+        <div className="bg-linear-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-xs">
           <div className="flex items-center gap-2 mb-md"><div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Icon name="auto_awesome" filled /></div><h3 className="font-headline-lg text-headline-lg text-on-surface">AI Purchasing Assistant</h3></div>
           <ul className="space-y-3 font-body-sm text-body-sm text-on-surface">
             {sup.ranking[0] && <li className="flex gap-2"><Icon name="workspace_premium" size={18} className="text-primary shrink-0 mt-0.5" /><span>Best supplier: <b>{sup.ranking[0].name}</b> ({money(sup.ranking[0].value, currency)}).</span></li>}

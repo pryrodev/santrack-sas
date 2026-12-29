@@ -3,7 +3,7 @@ import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getStockMovements, type MovementType } from "@/lib/data";
 
-export const metadata = { title: "Stock Movements — Inventory Pro" };
+export const metadata = { title: "Stock Movements — SANTRACK" };
 
 const TYPE_META: Record<
   MovementType,
@@ -48,7 +48,7 @@ export default async function StockMovementsPage() {
       </div>
 
       {/* Table */}
-      <div className="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>

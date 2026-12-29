@@ -41,7 +41,7 @@ export function DeleteButton({
         type="submit"
         disabled={pending}
         title={error ?? title}
-        className="text-on-surface-variant hover:text-error p-1 rounded hover:bg-error-container transition-colors disabled:opacity-50"
+        className="text-on-surface-variant hover:text-error p-1 rounded-sm hover:bg-error-container transition-colors disabled:opacity-50"
       >
         <Icon name={pending ? "hourglass_empty" : "delete"} size={size} />
       </button>

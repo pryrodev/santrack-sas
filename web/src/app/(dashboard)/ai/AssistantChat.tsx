@@ -42,7 +42,7 @@ export function AssistantChat({ greeting }: { greeting: string }) {
   }
 
   return (
-    <section className="flex-1 lg:max-w-2xl flex flex-col bg-surface rounded-xl border border-outline-variant shadow-sm overflow-hidden h-full">
+    <section className="flex-1 lg:max-w-2xl flex flex-col bg-surface rounded-xl border border-outline-variant shadow-xs overflow-hidden h-full">
       {/* Header */}
       <div className="px-md py-sm border-b border-outline-variant bg-surface-container-lowest flex items-center gap-md">
         <div className="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center pulse-ring">
@@ -64,7 +64,7 @@ export function AssistantChat({ greeting }: { greeting: string }) {
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={i} className="flex items-start gap-md justify-end">
-              <div className="bg-primary text-on-primary rounded-2xl rounded-tr-sm p-4 max-w-[85%] shadow-sm">
+              <div className="bg-primary text-on-primary rounded-2xl rounded-tr-sm p-4 max-w-[85%] shadow-xs">
                 <p className="font-body-md text-body-md">{m.text}</p>
               </div>
               <div className="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center shrink-0">
@@ -130,14 +130,14 @@ export function AssistantChat({ greeting }: { greeting: string }) {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={pending}
-            className="w-full pl-12 pr-12 py-3 bg-surface border border-outline-variant rounded-full font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-sm disabled:opacity-60"
+            className="w-full pl-12 pr-12 py-3 bg-surface border border-outline-variant rounded-full font-body-md text-body-md focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-xs disabled:opacity-60"
             placeholder="Ask about inventory, forecasts, or risks..."
             type="text"
           />
           <button
             type="submit"
             disabled={pending || !input.trim()}
-            className="absolute right-2 p-2 bg-primary text-on-primary rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm flex items-center justify-center disabled:opacity-50"
+            className="absolute right-2 p-2 bg-primary text-on-primary rounded-full hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-xs flex items-center justify-center disabled:opacity-50"
           >
             <Icon name="send" className="text-sm" size={16} />
           </button>

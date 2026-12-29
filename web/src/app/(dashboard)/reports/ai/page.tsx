@@ -39,7 +39,7 @@ export default async function ReportsAiPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm flex flex-col items-center text-center">
+        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs flex flex-col items-center text-center">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md self-start">Business Health Score</h3>
           <div className="relative w-[170px] h-[170px]">
             <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
@@ -135,7 +135,7 @@ export default async function ReportsAiPage() {
 function InsightCard({ icon, title, tone, children }: { icon: string; title: string; tone: "primary" | "warning" | "secondary"; children: React.ReactNode }) {
   const toneCls = tone === "primary" ? "bg-primary/10 text-primary" : tone === "warning" ? "bg-tertiary-container/20 text-tertiary" : "bg-secondary-container/20 text-secondary";
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
       <div className="flex items-center gap-2 mb-md">
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${toneCls}`}><Icon name={icon} size={18} /></div>
         <h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3>

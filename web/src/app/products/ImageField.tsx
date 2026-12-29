@@ -4,7 +4,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { Icon } from "@/components/Icon";
 
 const inputCls =
-  "w-full bg-surface-container-lowest border border-outline-variant rounded p-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md";
+  "w-full bg-surface-container-lowest border border-outline-variant rounded-sm p-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md";
 
 /** Downscale + JPEG-compress an image file into a small data URL (client-side). */
 function fileToDataUrl(file: File, maxSize = 512, quality = 0.75): Promise<string> {
@@ -95,7 +95,7 @@ export function ImageField({ defaultValue }: { defaultValue?: string | null }) {
               setBroken(false);
               setErr(null);
             }}
-            className="absolute top-2 right-2 bg-surface/90 border border-outline-variant rounded-full p-1 text-on-surface-variant hover:text-error shadow-sm"
+            className="absolute top-2 right-2 bg-surface/90 border border-outline-variant rounded-full p-1 text-on-surface-variant hover:text-error shadow-xs"
             title="Remove image"
           >
             <Icon name="close" size={16} />

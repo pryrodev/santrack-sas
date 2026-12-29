@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 import { canSettlePayments } from "@/lib/rbac";
+import type { SalesPayment } from "@/features/sales/types";
 
 export type CheckoutItem = {
   productId: string;
@@ -15,7 +16,7 @@ export type CheckoutResult =
   | { ok: true; orderNumber: string; total: number; due: boolean }
   | { ok: false; error: string };
 
-type PayMethod = "cash" | "card" | "mobile" | "credit" | "bank";
+type PayMethod = Exclude<SalesPayment, null>;
 type AccountKind = "bank" | "mobile" | "cash";
 
 const methodForKind = (kind: AccountKind): PayMethod =>
@@ -36,6 +37,7 @@ export async function checkout(
 ): Promise<CheckoutResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceModule(org, "sales_management")) return { ok: false, error: "Sales Management is not enabled for this workspace." };
 
   const clean = items.filter((i) => i.quantity > 0);
   if (clean.length === 0) return { ok: false, error: "Cart is empty." };
@@ -183,6 +185,7 @@ export async function markSalePaid(
 ): Promise<PayResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceModule(org, "sales_management")) return { ok: false, error: "Sales Management is not enabled for this workspace." };
   if (!canSettlePayments(org.role)) {
     return { ok: false, error: "Only a cashier or accountant can take payments." };
   }

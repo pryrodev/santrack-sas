@@ -103,11 +103,11 @@ export function PosTerminal({
     <main className="flex flex-1 w-full overflow-hidden">
       {/* Left: catalog */}
       <div className="flex-1 flex flex-col h-full overflow-hidden border-r border-outline-variant relative">
-        <div className="p-gutter pb-sm space-y-md z-10 glass-panel shadow-sm">
+        <div className="p-gutter pb-sm space-y-md z-10 glass-panel shadow-xs">
           <div className="relative">
             <span className="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
             <input
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-full pl-xl pr-md py-sm font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-sm"
+              className="w-full bg-surface-container-lowest border border-outline-variant rounded-full pl-xl pr-md py-sm font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-xs"
               placeholder="Search products, scan barcode..."
               type="text"
             />
@@ -118,7 +118,7 @@ export function PosTerminal({
                 key={c}
                 className={
                   i === 0
-                    ? "whitespace-nowrap px-md py-xs bg-primary text-on-primary rounded-full font-label-md text-label-md shadow-sm"
+                    ? "whitespace-nowrap px-md py-xs bg-primary text-on-primary rounded-full font-label-md text-label-md shadow-xs"
                     : "whitespace-nowrap px-md py-xs bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high rounded-full font-label-md text-label-md transition-colors"
                 }
               >
@@ -156,7 +156,7 @@ export function PosTerminal({
                           <Icon name="inventory_2" size={48} />
                         </div>
                       )}
-                      <span className={`absolute top-xs right-xs px-sm py-xs rounded-full font-label-md text-label-md flex items-center gap-xs shadow-sm ${meta.pill}`}>
+                      <span className={`absolute top-xs right-xs px-sm py-xs rounded-full font-label-md text-label-md flex items-center gap-xs shadow-xs ${meta.pill}`}>
                         <Icon name={meta.icon} size={14} /> {label}
                       </span>
                     </div>
@@ -171,7 +171,7 @@ export function PosTerminal({
                     </div>
                     {!isOut && (
                       <div className="absolute inset-0 bg-surface/80 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px] pointer-events-none">
-                        <span className="bg-primary text-on-primary font-label-md text-label-md px-md py-sm rounded-full shadow-sm flex items-center gap-xs">
+                        <span className="bg-primary text-on-primary font-label-md text-label-md px-md py-sm rounded-full shadow-xs flex items-center gap-xs">
                           <Icon name="add_shopping_cart" size={16} /> Add to Cart
                         </span>
                       </div>
@@ -185,12 +185,12 @@ export function PosTerminal({
       </div>
 
       {/* Right: cart */}
-      <div className="w-[400px] flex-shrink-0 flex flex-col bg-surface h-full shadow-[-4px_0_24px_rgba(0,0,0,0.03)] z-20">
+      <div className="w-[400px] shrink-0 flex flex-col bg-surface h-full shadow-[-4px_0_24px_rgba(0,0,0,0.03)] z-20">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h2 className="font-headline-lg text-headline-lg text-on-surface flex items-center gap-sm">
             <Icon name="shopping_cart" /> Current Order
           </h2>
-          <span className="bg-surface-container px-sm py-xs rounded text-on-surface-variant font-label-md text-label-md">
+          <span className="bg-surface-container px-sm py-xs rounded-sm text-on-surface-variant font-label-md text-label-md">
             {count} {count === 1 ? "item" : "items"}
           </span>
         </div>
@@ -235,7 +235,7 @@ export function PosTerminal({
           ) : (
             lines.map(({ item, qty }) => (
               <div key={item.id} className="flex gap-md p-sm hover:bg-surface-container-low rounded-lg transition-colors group">
-                <div className="w-16 h-16 bg-surface-container-lowest rounded border border-outline-variant overflow-hidden flex-shrink-0 flex items-center justify-center">
+                <div className="w-16 h-16 bg-surface-container-lowest rounded-sm border border-outline-variant overflow-hidden shrink-0 flex items-center justify-center">
                   {item.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img className="w-full h-full object-cover mix-blend-multiply" src={item.imageUrl} alt={item.name} />
@@ -252,7 +252,7 @@ export function PosTerminal({
                   </div>
                   <div className="flex justify-between items-center mt-xs">
                     <span className="font-body-sm text-body-sm text-primary font-semibold">{fmt(item.price)}</span>
-                    <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded">
+                    <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-sm">
                       <button onClick={() => setQty(item.id, qty - 1)} className="px-2 py-1 text-on-surface-variant hover:bg-surface-container-low transition-colors">
                         <Icon name="remove" size={14} />
                       </button>
@@ -331,7 +331,7 @@ export function PosTerminal({
             <button
               onClick={complete}
               disabled={lines.length === 0 || pending}
-              className="w-full bg-primary hover:bg-primary/90 disabled:bg-primary/40 disabled:cursor-not-allowed text-on-primary font-headline-lg text-[18px] py-md rounded-lg shadow-sm transition-all transform active:scale-[0.98] flex items-center justify-center gap-sm mt-md"
+              className="w-full bg-primary hover:bg-primary/90 disabled:bg-primary/40 disabled:cursor-not-allowed text-on-primary font-headline-lg text-[18px] py-md rounded-lg shadow-xs transition-all transform active:scale-[0.98] flex items-center justify-center gap-sm mt-md"
             >
               {pending ? "Processing…" : isDue ? "Place Due Order" : "Complete Order"}
               {!pending && <Icon name="arrow_forward" />}
@@ -482,7 +482,7 @@ function CustomerPicker({
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
                       placeholder="Search customers…"
-                      className="w-full bg-transparent border-none outline-none font-body-sm text-body-sm text-on-surface focus:ring-0 py-1"
+                      className="w-full bg-transparent border-none outline-hidden font-body-sm text-body-sm text-on-surface focus:ring-0 py-1"
                     />
                   </div>
                 </div>

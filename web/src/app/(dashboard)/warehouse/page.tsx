@@ -10,7 +10,7 @@ import {
   type WarehouseRow,
 } from "@/lib/data";
 
-export const metadata = { title: "Warehouse — Inventory Pro" };
+export const metadata = { title: "Warehouse — SANTRACK" };
 
 function compactUnits(n: number): string {
   if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
@@ -44,7 +44,7 @@ export default async function WarehousePage() {
             <Icon name="sync_alt" />
             Transfer Stock
           </Link>
-          <AddWarehouseDialog triggerClassName="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 bg-primary text-on-primary rounded-lg hover:bg-primary/90 shadow-sm transition-all font-label-md text-label-md font-semibold" />
+          <AddWarehouseDialog triggerClassName="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 bg-primary text-on-primary rounded-lg hover:bg-primary/90 shadow-xs transition-all font-label-md text-label-md font-semibold" />
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export default async function WarehousePage() {
                     className="flex justify-between items-center p-sm hover:bg-surface-container-low rounded-lg transition-colors group cursor-pointer border border-transparent hover:border-outline-variant"
                   >
                     <div className="flex items-center gap-sm">
-                      <div className="w-10 h-10 bg-surface-container rounded border border-outline-variant flex items-center justify-center text-on-surface-variant flex-shrink-0">
+                      <div className="w-10 h-10 bg-surface-container rounded-sm border border-outline-variant flex items-center justify-center text-on-surface-variant shrink-0">
                         <Icon name="inventory_2" size={20} />
                       </div>
                       <div>
@@ -108,7 +108,7 @@ export default async function WarehousePage() {
                         </p>
                       </div>
                     </div>
-                    <span className="px-2 py-1 bg-error-container text-on-error-container rounded font-label-md text-label-md text-[10px]">
+                    <span className="px-2 py-1 bg-error-container text-on-error-container rounded-sm font-label-md text-label-md text-[10px]">
                       {p.qty} Left
                     </span>
                   </div>
@@ -134,7 +134,7 @@ function WarehouseCard({
   return (
     <div className="bg-surface-container-lowest rounded-xl border border-outline-variant p-md card-shadow hover-lift flex flex-col justify-between group relative overflow-hidden">
       {warehouse.isPrimary && (
-        <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/10 rounded-bl-full -z-0" />
+        <div className="absolute top-0 right-0 w-32 h-32 bg-primary-container/10 rounded-bl-full z-0" />
       )}
       <div className="z-10 relative">
         <div className="flex justify-between items-start mb-md">
@@ -150,7 +150,7 @@ function WarehouseCard({
             </div>
           </div>
           {warehouse.isPrimary && (
-            <span className="px-2 py-1 bg-surface-container-high text-on-surface rounded font-label-md text-label-md text-[10px]">
+            <span className="px-2 py-1 bg-surface-container-high text-on-surface rounded-sm font-label-md text-label-md text-[10px]">
               Primary
             </span>
           )}

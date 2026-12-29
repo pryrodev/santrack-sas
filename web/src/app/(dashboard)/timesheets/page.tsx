@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getTimesheets, type TimesheetStatus } from "@/lib/features/data";
 import { logTimesheet } from "@/lib/features/actions";
 
-export const metadata = { title: "Timesheets — Inventory Pro" };
+export const metadata = { title: "Timesheets — SANTRACK" };
 
 const STATUS_PILL: Record<TimesheetStatus, string> = {
   open: "bg-surface-container-high text-on-surface-variant border border-outline-variant",
@@ -38,7 +38,7 @@ export default async function TimesheetsPage() {
         <Kpi label="My Hours" value={myHours.toFixed(1)} icon="person" tone="neutral" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Time Entries</h3>
         </div>
@@ -87,7 +87,7 @@ function LogHoursDialog() {
       title="Log Hours"
       submitLabel="Save Entry"
       action={logTimesheet}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div className="grid grid-cols-2 gap-md">
         <div>

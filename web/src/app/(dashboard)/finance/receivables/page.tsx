@@ -2,7 +2,7 @@ import { getActiveOrg } from "@/lib/org";
 import { loadFinance, receivables } from "@/lib/finance/data";
 import { AgingView } from "@/components/finance/AgingTable";
 
-export const metadata = { title: "Receivables — Inventory Pro" };
+export const metadata = { title: "Receivables — SANTRACK" };
 
 export default async function ReceivablesPage() {
   const org = await getActiveOrg();

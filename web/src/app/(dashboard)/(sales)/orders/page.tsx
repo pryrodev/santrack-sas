@@ -7,7 +7,7 @@ import { getActiveAccounts, type AccountLite } from "@/lib/accounts/data";
 import { getSalesOrders, money, type SalesOrderRow, type SalesPayment } from "@/lib/data";
 import { MarkPaidButton } from "./MarkPaidButton";
 
-export const metadata = { title: "Sales Orders — Inventory Pro" };
+export const metadata = { title: "Sales Orders — SANTRACK" };
 
 const PILL = {
   paid: "bg-primary-container/20 text-primary border border-primary/20",
@@ -78,7 +78,7 @@ export default async function OrdersPage() {
       )}
 
       {/* All orders */}
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">All Orders</h3>
         </div>

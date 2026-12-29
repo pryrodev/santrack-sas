@@ -3,7 +3,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getCustomers, money, type CustomerRow } from "@/lib/data";
 import { AddCustomerDialog } from "./AddCustomerDialog";
 
-export const metadata = { title: "Customers & CRM — Inventory Pro" };
+export const metadata = { title: "Customers & CRM — SANTRACK" };
 
 const AVATARS = [
   "bg-secondary-container text-on-secondary-container",
@@ -42,7 +42,7 @@ export default async function CustomersPage() {
           </p>
         </div>
         <div className="flex items-center gap-md w-full md:w-auto">
-          <button className="flex-1 md:flex-none flex items-center justify-center gap-sm border border-outline-variant text-on-surface hover:bg-surface-container hover:border-outline px-lg py-sm rounded font-label-md text-label-md transition-all">
+          <button className="flex-1 md:flex-none flex items-center justify-center gap-sm border border-outline-variant text-on-surface hover:bg-surface-container hover:border-outline px-lg py-sm rounded-sm font-label-md text-label-md transition-all">
             <Icon name="download" size={18} />
             Export Data
           </button>
@@ -61,12 +61,12 @@ export default async function CustomersPage() {
       {/* Bento: list + detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
         {/* Customer list */}
-        <div className="lg:col-span-8 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col h-full min-h-[600px]">
+        <div className="lg:col-span-8 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col h-full min-h-[600px]">
           <div className="p-md border-b border-outline-variant flex flex-wrap justify-between items-center gap-md bg-surface-container-lowest">
             <h3 className="text-body-md font-body-md font-semibold text-on-surface">Directory</h3>
             <div className="relative">
               <Icon name="filter_list" size={18} className="absolute left-2 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-              <select className="pl-8 pr-8 py-1.5 bg-surface border border-outline-variant rounded text-label-md font-label-md focus:ring-2 focus:ring-primary focus:border-transparent appearance-none text-on-surface">
+              <select className="pl-8 pr-8 py-1.5 bg-surface border border-outline-variant rounded-sm text-label-md font-label-md focus:ring-2 focus:ring-primary focus:border-transparent appearance-none text-on-surface">
                 <option>Sort by: Loyalty (High-Low)</option>
                 <option>Sort by: Name A-Z</option>
               </select>
@@ -138,7 +138,7 @@ export default async function CustomersPage() {
         </div>
 
         {/* Detail panel */}
-        <div className="lg:col-span-4 bg-surface/80 backdrop-blur-md border border-outline-variant rounded-xl shadow-sm flex flex-col relative overflow-hidden">
+        <div className="lg:col-span-4 bg-surface/80 backdrop-blur-md border border-outline-variant rounded-xl shadow-xs flex flex-col relative overflow-hidden">
           <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2 z-0" />
           <div className="p-lg relative z-10 flex-1 flex flex-col gap-lg">
             {selected ? (
@@ -177,10 +177,10 @@ export default async function CustomersPage() {
                 </div>
 
                 <div className="pt-md border-t border-outline-variant flex gap-sm mt-auto">
-                  <button className="flex-1 bg-surface-container border border-outline-variant hover:border-primary text-on-surface py-2 rounded text-label-md font-label-md transition-all flex items-center justify-center gap-xs">
+                  <button className="flex-1 bg-surface-container border border-outline-variant hover:border-primary text-on-surface py-2 rounded-sm text-label-md font-label-md transition-all flex items-center justify-center gap-xs">
                     <Icon name="mail" size={16} /> Email
                   </button>
-                  <button className="flex-1 bg-primary text-on-primary hover:bg-primary/90 py-2 rounded text-label-md font-label-md transition-all shadow-sm flex items-center justify-center gap-xs">
+                  <button className="flex-1 bg-primary text-on-primary hover:bg-primary/90 py-2 rounded-sm text-label-md font-label-md transition-all shadow-xs flex items-center justify-center gap-xs">
                     <Icon name="add_shopping_cart" size={16} /> New Order
                   </button>
                 </div>
@@ -211,7 +211,7 @@ function SegmentCard({
 }) {
   return (
     <button
-      className={`rounded-lg p-md text-left relative overflow-hidden transition-all group ${active ? "bg-surface border-2 border-primary shadow-sm" : "bg-surface border border-outline-variant hover:border-primary focus:ring-2 focus:ring-primary"}`}
+      className={`rounded-lg p-md text-left relative overflow-hidden transition-all group ${active ? "bg-surface border-2 border-primary shadow-xs" : "bg-surface border border-outline-variant hover:border-primary focus:ring-2 focus:ring-primary"}`}
     >
       <div className={`absolute inset-0 bg-primary/5 ${active ? "" : "translate-y-full group-hover:translate-y-0 transition-transform duration-300"}`} />
       <div className="relative z-10 flex flex-col gap-xs">

@@ -5,7 +5,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance, financeSummary } from "@/lib/finance/data";
 
-export const metadata = { title: "Cash Flow — Inventory Pro" };
+export const metadata = { title: "Cash Flow — SANTRACK" };
 
 export default async function CashFlowPage() {
   const org = await getActiveOrg();
@@ -45,13 +45,13 @@ export default async function CashFlowPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Income vs Expenses</h3>
           <div className="h-[300px]">
             <RevenueExpenseBars labels={s.months.map((m) => m.label)} income={s.months.map((m) => m.income)} expense={s.months.map((m) => m.expense)} />
           </div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <div className="flex items-center justify-between mb-md">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Cash Position &amp; Forecast</h3>
             <span className="font-label-md text-label-md text-tertiary flex items-center gap-1"><Icon name="auto_awesome" size={14} /> projected</span>
@@ -62,7 +62,7 @@ export default async function CashFlowPage() {
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
         <div className="p-md border-b border-outline-variant"><h3 className="font-headline-lg text-headline-lg text-on-surface">Monthly Cash Flow</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[520px]">

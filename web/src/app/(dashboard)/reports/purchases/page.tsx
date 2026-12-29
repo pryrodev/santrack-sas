@@ -31,17 +31,17 @@ export default async function PurchaseReportPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Purchase Spend (12 months)</h3>
           <div className="h-[280px]"><RevenueExpenseBars labels={p.byMonth.map((m) => m.label)} income={p.byMonth.map(() => 0)} expense={p.byMonth.map((m) => Math.round(m.value))} /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Supplier Performance</h3>
           <RankBars rows={sup.ranking.slice(0, 8).map((r) => ({ label: r.name, value: r.value, display: money(r.value, currency), sub: `${r.orders} orders · ${r.received} received` }))} color="#1f6f8b" />
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Purchase Orders</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[560px]">

@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/rbac";
 import { getBrands, getProductsWithStock, compactMoney } from "@/lib/data";
 import { createBrand, deleteBrand } from "@/lib/config/actions";
 
-export const metadata = { title: "Brand Management — Inventory Pro" };
+export const metadata = { title: "Brand Management — SANTRACK" };
 
 function initials(name: string) {
   return name.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
@@ -33,7 +33,7 @@ export default async function BrandsPage() {
   return (
     <main className="p-md md:p-lg min-h-[calc(100vh-4rem)] flex flex-col">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-md flex-shrink-0">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-md shrink-0">
         <div>
           <h2 className="font-headline-xl text-headline-xl text-on-surface font-semibold tracking-tight">
             Brand Management
@@ -53,7 +53,7 @@ export default async function BrandsPage() {
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0">
         {/* Left: brand grid */}
         <div className="lg:col-span-8 flex flex-col bg-surface rounded-xl border border-surface-variant shadow-ambient overflow-hidden">
-          <div className="p-4 border-b border-surface-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-4 flex-shrink-0">
+          <div className="p-4 border-b border-surface-variant bg-surface-container-low flex flex-wrap items-center justify-between gap-4 shrink-0">
             <div className="flex items-center gap-2">
               <span className="font-label-md text-label-md text-on-surface-variant">
                 {brands.length} brand{brands.length === 1 ? "" : "s"}
@@ -76,7 +76,7 @@ export default async function BrandsPage() {
                   return (
                     <div
                       key={b.id}
-                      className={`bg-surface rounded-xl p-5 relative group ${i === 0 ? "border-2 border-primary shadow-sm" : "border border-surface-variant shadow-ambient hover:border-outline-variant"}`}
+                      className={`bg-surface rounded-xl p-5 relative group ${i === 0 ? "border-2 border-primary shadow-xs" : "border border-surface-variant shadow-ambient hover:border-outline-variant"}`}
                     >
                       <div className="absolute top-4 right-4 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                         <DeleteButton
@@ -87,7 +87,7 @@ export default async function BrandsPage() {
                         />
                       </div>
                       <div className="flex items-start gap-4">
-                        <div className="w-16 h-16 rounded-lg bg-surface-container border border-outline-variant overflow-hidden flex-shrink-0 flex items-center justify-center p-2 text-primary font-bold text-lg">
+                        <div className="w-16 h-16 rounded-lg bg-surface-container border border-outline-variant overflow-hidden shrink-0 flex items-center justify-center p-2 text-primary font-bold text-lg">
                           {b.logoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img className="w-full h-full object-contain" src={b.logoUrl} alt={b.name} />
@@ -129,7 +129,7 @@ export default async function BrandsPage() {
 
         {/* Right: quick view */}
         <div className="lg:col-span-4 flex flex-col gap-4 min-h-0">
-          <div className="bg-surface rounded-xl border border-surface-variant shadow-ambient p-5 flex-shrink-0 relative overflow-hidden">
+          <div className="bg-surface rounded-xl border border-surface-variant shadow-ambient p-5 shrink-0 relative overflow-hidden">
             <div className="absolute -right-10 -top-10 w-32 h-32 bg-primary/5 rounded-full blur-2xl" />
             <div className="flex justify-between items-start relative z-10">
               <div>
@@ -145,13 +145,13 @@ export default async function BrandsPage() {
                     : "Add a brand to see its overview here."}
                 </p>
               </div>
-              <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-12 rounded-lg bg-surface-container-high flex items-center justify-center shrink-0">
                 <Icon name="verified" className="text-primary" />
               </div>
             </div>
           </div>
 
-          <div className="flex-1 rounded-xl border border-outline-variant shadow-sm overflow-hidden flex flex-col min-h-0 bg-surface">
+          <div className="flex-1 rounded-xl border border-outline-variant shadow-xs overflow-hidden flex flex-col min-h-0 bg-surface">
             <div className="p-4 border-b border-surface-variant flex justify-between items-center bg-surface-container-lowest/50">
               <h4 className="font-headline-lg text-base font-semibold text-on-surface flex items-center gap-2">
                 <Icon name="leaderboard" size={20} className="text-primary" />
@@ -167,7 +167,7 @@ export default async function BrandsPage() {
                   .slice(0, 6)
                   .map((b) => (
                     <div key={b.id} className="p-3 hover:bg-surface-container-low rounded-lg transition-colors flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 bg-primary-container text-on-primary-container font-label-md text-xs font-bold">
+                      <div className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-primary-container text-on-primary-container font-label-md text-xs font-bold">
                         {initials(b.name)}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -193,7 +193,7 @@ function NewBrandDialog() {
       title="New Brand"
       submitLabel="Create Brand"
       action={createBrand}
-      triggerClassName="px-5 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-medium hover:bg-primary/90 transition-colors shadow-sm flex items-center gap-2"
+      triggerClassName="px-5 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md font-medium hover:bg-primary/90 transition-colors shadow-xs flex items-center gap-2"
     >
       <div>
         <label className={labelCls}>Name *</label>

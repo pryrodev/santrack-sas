@@ -27,7 +27,7 @@ export function AddWarehouseDialog({
         <input name="location" className={fieldCls} placeholder="City, Country" type="text" />
       </div>
       <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
-        <input name="is_primary" type="checkbox" className="rounded border-outline-variant text-primary focus:ring-primary" />
+        <input name="is_primary" type="checkbox" className="rounded-sm border-outline-variant text-primary focus:ring-primary" />
         Set as primary location
       </label>
     </CrudDialog>

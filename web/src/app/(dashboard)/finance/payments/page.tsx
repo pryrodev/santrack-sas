@@ -3,7 +3,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance, paymentsByMethod } from "@/lib/finance/data";
 
-export const metadata = { title: "Payments — Inventory Pro" };
+export const metadata = { title: "Payments — SANTRACK" };
 
 const METHOD_META: Record<string, { label: string; icon: string; color: string }> = {
   cash: { label: "Cash", icon: "payments", color: "#0b7a52" },
@@ -33,7 +33,7 @@ export default async function PaymentsPage() {
           const meta = METHOD_META[m.method];
           const pct = p.total > 0 ? Math.round((m.amount / p.total) * 100) : 0;
           return (
-            <div key={m.method} className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+            <div key={m.method} className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
               <div className="flex items-center justify-between mb-sm">
                 <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: `${meta.color}22`, color: meta.color }}>
                   <Icon name={meta.icon} size={20} />
@@ -51,7 +51,7 @@ export default async function PaymentsPage() {
       </div>
 
       {/* History */}
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Payment History</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[640px]">

@@ -1,19 +1,33 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { useMutation, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Icon } from "./Icon";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export const fieldCls =
-  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
+  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
 
 export const labelCls =
   "block font-label-md text-label-md text-on-surface-variant mb-xs";
 
 /**
- * Generic create dialog. The form is bound to the server `action` through
- * `useActionState`, so the action's own `revalidatePath` pushes the fresh
+ * Generic create dialog. Server actions remain the authorization boundary;
+ * TanStack mutations manage pending/error state and optional query invalidation.
+ * The action's own `revalidatePath` also refreshes server-rendered regions.
  * server-component list back to the page automatically — the new row shows
  * instantly, no client-side refresh needed. Closes the dialog on success.
  */
@@ -25,6 +39,9 @@ export function CrudDialog({
   action,
   children,
   triggerClassName,
+  triggerId,
+  description,
+  invalidateQueryKey,
 }: {
   triggerLabel: string;
   triggerIcon?: string;
@@ -33,90 +50,75 @@ export function CrudDialog({
   action: (formData: FormData) => Promise<ActionResult>;
   children: ReactNode;
   triggerClassName?: string;
+  triggerId?: string;
+  description?: string;
+  invalidateQueryKey?: QueryKey;
 }) {
   const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
 
-  const [state, formAction, pending] = useActionState(
-    async (_prev: ActionResult | null, formData: FormData) => action(formData),
-    null,
-  );
+  const mutation = useMutation({
+    mutationFn: async (formData: FormData) => {
+      const result = await action(formData);
+      if (!result.ok) throw new Error(result.error);
+      return result;
+    },
+    onSuccess: async () => {
+      if (invalidateQueryKey) await queryClient.invalidateQueries({ queryKey: invalidateQueryKey });
+      setOpen(false);
+      toast.success("Changes saved.");
+    },
+  });
+  const pending = mutation.isPending;
+  const error = mutation.error?.message ?? null;
 
-  // If a just-finished submit failed, reopen the dialog to show the error.
-  const wasPending = useRef(false);
-  useEffect(() => {
-    if (wasPending.current && !pending && state && !state.ok) setOpen(true);
-    wasPending.current = pending;
-  }, [pending, state]);
-
-  const error = state && !state.ok ? state.error : null;
-
-  // Keep the form mounted while the action is in flight (so an optimistic close
-  // doesn't cancel it), but hide it when the user has "left".
-  const mounted = open || pending;
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    mutation.mutate(new FormData(event.currentTarget));
+  }
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={
-          triggerClassName ??
-          "flex-1 md:flex-none bg-primary hover:bg-primary/90 text-on-primary font-label-md text-label-md py-2 px-4 rounded-lg flex items-center justify-center gap-2 transition-colors shadow-sm"
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!pending) setOpen(nextOpen);
+      }}
+    >
+      <DialogTrigger
+        render={
+          <Button
+            id={triggerId}
+            className={triggerClassName ?? "flex-1 md:flex-none gap-2"}
+            onClick={() => mutation.reset()}
+          />
         }
       >
         <Icon name={triggerIcon} size={18} /> {triggerLabel}
-      </button>
-
-      {mounted && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-md ${open ? "" : "hidden"}`}>
-          <div
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="relative z-10 w-full max-w-[460px] bg-surface rounded-xl border border-outline-variant shadow-lg overflow-hidden">
-            <div className="flex items-center justify-between p-md border-b border-outline-variant bg-surface-container-lowest">
-              <h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="text-on-surface-variant hover:text-primary p-xs rounded-full"
-              >
-                <Icon name="close" />
-              </button>
+      </DialogTrigger>
+      <DialogContent showCloseButton={!pending}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          {description ? <DialogDescription>{description}</DialogDescription> : null}
+        </DialogHeader>
+        <form onSubmit={submit} className="space-y-4">
+          {error && (
+            <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
             </div>
-
-            <form
-              action={formAction}
-              onSubmit={() => setOpen(false)}
-              className="p-lg space-y-md"
+          )}
+          {children}
+          <DialogFooter>
+            <DialogClose
+              render={<Button type="button" variant="outline" disabled={pending} />}
             >
-              {error && (
-                <div className="rounded-lg border border-error/30 bg-error-container/40 px-md py-sm font-body-sm text-body-sm text-on-error-container">
-                  {error}
-                </div>
-              )}
-              {children}
-              <div className="flex justify-end gap-sm pt-sm">
-                <button
-                  type="button"
-                  onClick={() => setOpen(false)}
-                  className="px-lg py-sm rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={pending}
-                  className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60 transition-colors font-label-md text-label-md shadow-sm"
-                >
-                  {pending ? "Saving…" : submitLabel}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </>
+              Cancel
+            </DialogClose>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Saving…" : submitLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

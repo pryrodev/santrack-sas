@@ -46,10 +46,10 @@ export function POTable({ rows, currency }: { rows: POView[]; currency: string }
     URL.revokeObjectURL(url);
   }
 
-  const inputCls = "bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-on-surface font-body-sm text-body-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent";
+  const inputCls = "bg-surface-container-lowest border border-outline-variant rounded-lg px-3 py-2 text-on-surface font-body-sm text-body-sm focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent";
 
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
       <div className="p-md border-b border-outline-variant flex flex-col md:flex-row md:items-center gap-sm bg-surface-container-lowest">
         <div className="relative flex-1">
           <Icon name="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />

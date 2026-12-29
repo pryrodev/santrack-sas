@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getProductBarcodes, money } from "@/lib/data";
 
-export const metadata = { title: "Barcodes & Labels — Inventory Pro" };
+export const metadata = { title: "Barcodes & Labels — SANTRACK" };
 
 /** Deterministic bar widths from a code string — a lightweight visual barcode. */
 function bars(code: string): number[] {
@@ -53,7 +53,7 @@ export default async function BarcodesPage() {
           {products.map((p) => {
             const code = p.barcode ?? p.sku;
             return (
-              <div key={p.id} className="bg-surface border border-outline-variant rounded-xl p-md flex flex-col items-center text-center shadow-sm">
+              <div key={p.id} className="bg-surface border border-outline-variant rounded-xl p-md flex flex-col items-center text-center shadow-xs">
                 <div className="w-full flex items-center justify-between mb-sm">
                   <span className="font-body-sm text-body-sm font-semibold text-on-surface truncate">{p.name}</span>
                   <span className="font-label-md text-label-md text-on-surface-variant shrink-0 ml-2">{money(p.price, currency)}</span>

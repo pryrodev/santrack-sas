@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { recordStocktake } from "@/lib/workflows/actions";
 
-export const metadata = { title: "Audit & Stocktake — Inventory Pro" };
+export const metadata = { title: "Audit & Stocktake — SANTRACK" };
 
 export default async function StocktakePage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -47,7 +47,7 @@ export default async function StocktakePage() {
       </div>
 
       {/* Levels table */}
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Current Stock Levels</h3>
           <span className="font-body-sm text-body-sm text-on-surface-variant">Lowest first</span>
@@ -98,7 +98,7 @@ function RecordCountDialog({ products, warehouses }: { products: (Option & { sku
       title="Record Physical Count"
       submitLabel="Save Count"
       action={recordStocktake}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
         <label className={labelCls}>Product *</label>

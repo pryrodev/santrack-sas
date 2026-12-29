@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance, profitLoss } from "@/lib/finance/data";
 
-export const metadata = { title: "Profit & Loss — Inventory Pro" };
+export const metadata = { title: "Profit & Loss — SANTRACK" };
 
 export default async function ProfitLossPage() {
   const org = await getActiveOrg();
@@ -38,7 +38,7 @@ export default async function ProfitLossPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
         {/* Statement */}
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Income Statement</h3></div>
           <div className="divide-y divide-outline-variant/60">
             {rows.map((r) => (
@@ -53,7 +53,7 @@ export default async function ProfitLossPage() {
         </div>
 
         {/* Monthly P&L */}
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Revenue vs COGS</h3>
           <div className="h-[300px]">
             <RevenueExpenseBars labels={pl.months.map((m) => m.label)} income={pl.months.map((m) => Math.round(m.revenue))} expense={pl.months.map((m) => Math.round(m.cogs))} />
@@ -62,7 +62,7 @@ export default async function ProfitLossPage() {
       </div>
 
       {pl.opexByCategory.length > 0 && (
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
           <div className="p-md border-b border-outline-variant"><h3 className="font-headline-lg text-headline-lg text-on-surface">Operating Expenses by Category</h3></div>
           <div className="divide-y divide-outline-variant/60">
             {pl.opexByCategory.map((c) => (

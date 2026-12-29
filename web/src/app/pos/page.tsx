@@ -5,16 +5,17 @@ import { getProductsWithStock, getCustomers } from "@/lib/data";
 import { getActiveAccounts } from "@/lib/accounts/data";
 import { canSettlePayments } from "@/lib/rbac";
 import { PosTerminal, type CatalogItem } from "./PosTerminal";
+import { getPlatformContext } from "@/lib/admin/data";
 
-export const metadata = { title: "Point of Sale — Inventory Pro" };
+export const metadata = { title: "Point of Sale — SANTRACK" };
 
 export default async function PosPage() {
-  const org = await getActiveOrg();
+  const [org, platformContext] = await Promise.all([getActiveOrg(), getPlatformContext()]);
 
-  if (org && !org.active) {
+  if (org && !org.active && !platformContext.isPlatformSuperAdmin) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-md">
-        <div className="max-w-md w-full text-center bg-surface border border-outline-variant rounded-xl p-xl shadow-sm">
+        <div className="max-w-md w-full text-center bg-surface border border-outline-variant rounded-xl p-xl shadow-xs">
           <div className="w-16 h-16 rounded-full bg-error-container/30 text-error flex items-center justify-center mx-auto mb-lg">
             <Icon name="block" size={32} />
           </div>
@@ -45,10 +46,10 @@ export default async function PosPage() {
   return (
     <div className="bg-background text-on-background h-screen flex flex-col overflow-hidden">
       {/* Top nav */}
-      <nav className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-outline-variant shadow-sm flex justify-between items-center h-16 px-gutter shrink-0">
+      <nav className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-outline-variant shadow-xs flex justify-between items-center h-16 px-gutter shrink-0">
         <div className="flex items-center gap-gutter">
           <Link href="/dashboard" className="text-headline-lg font-headline-lg font-bold text-primary">
-            Inventory Pro
+            SANTRACK
           </Link>
           <div className="hidden md:flex gap-md font-label-md text-label-md text-on-surface-variant">
             <Link href="/dashboard" className="hover:text-primary transition-colors">Workspace</Link>

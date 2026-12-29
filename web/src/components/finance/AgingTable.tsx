@@ -53,7 +53,7 @@ export function AgingView({
         ))}
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[720px]">
             <thead>

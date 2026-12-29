@@ -5,6 +5,37 @@ import { USER_ID_HEADER } from "./constants";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
+const MODULE_ROUTES: Array<{ prefixes: string[]; moduleKey: string }> = [
+  { prefixes: ["/reports/ai", "/ai"], moduleKey: "ai_intelligence" },
+  { prefixes: ["/sales", "/orders", "/pos"], moduleKey: "sales_management" },
+  { prefixes: ["/customers"], moduleKey: "customer_management" },
+  { prefixes: ["/loyalty"], moduleKey: "loyalty" },
+  { prefixes: ["/purchases", "/suppliers", "/rfq", "/shipping"], moduleKey: "purchasing" },
+  { prefixes: ["/finance"], moduleKey: "finance" },
+  { prefixes: ["/reports"], moduleKey: "business_reporting" },
+  { prefixes: ["/timesheets"], moduleKey: "workforce" },
+  {
+    prefixes: ["/products", "/categories", "/brands", "/units", "/bundles", "/barcodes", "/warehouse", "/locations", "/stock-movements", "/transfers", "/stocktake"],
+    moduleKey: "inventory_management",
+  },
+];
+
+function requiredModule(pathname: string) {
+  return MODULE_ROUTES.find(({ prefixes }) =>
+    prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)),
+  )?.moduleKey;
+}
+
+function redirectWithCookies(request: NextRequest, cookies: CookieToSet[], moduleKey: string) {
+  const url = request.nextUrl.clone();
+  url.pathname = "/module-unavailable";
+  url.search = "";
+  url.searchParams.set("module", moduleKey);
+  const response = NextResponse.redirect(url);
+  cookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+  return response;
+}
+
 /** Public routes reachable without an authenticated session. */
 const PUBLIC_PREFIXES = ["/login", "/register", "/auth"];
 
@@ -63,7 +94,31 @@ export async function updateSession(request: NextRequest) {
 
   // Forward the validated id downstream so Server Components can resolve the
   // active org without a second auth.getUser() round-trip.
-  if (user) requestHeaders.set(USER_ID_HEADER, user.id);
+  if (user) {
+    requestHeaders.set(USER_ID_HEADER, user.id);
+    const moduleKey = requiredModule(pathname);
+    if (moduleKey) {
+      const { data: membership, error: membershipError } = await supabase
+        .from("organization_members")
+        .select("organization_id")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (membershipError) return redirectWithCookies(request, refreshedCookies, moduleKey);
+      if (membership) {
+        const { data: moduleAccess, error: moduleError } = await supabase
+          .from("organization_modules")
+          .select("enabled")
+          .eq("organization_id", membership.organization_id)
+          .eq("module_key", moduleKey)
+          .maybeSingle();
+        if (moduleError || !moduleAccess?.enabled) {
+          return redirectWithCookies(request, refreshedCookies, moduleKey);
+        }
+      }
+    }
+  }
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   refreshedCookies.forEach(({ name, value, options }) =>

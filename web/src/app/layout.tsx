@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { QueryProvider } from "@/components/QueryProvider";
+import { Toaster } from "sonner";
 
 export const metadata: Metadata = {
-  title: "Smart Inventory & POS — Enterprise",
-  description:
-    "AI-Powered Multi-Tenant Inventory, POS & Business Management Platform.",
+  title: "SANTRACK — Modular Business Platform",
+  description: "A modular business platform where every workspace gets the domains it needs.",
 };
 
 export const viewport: Viewport = {
@@ -32,7 +33,10 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-background text-on-background antialiased">
-        {children}
+        <QueryProvider>
+          {children}
+          <Toaster position="bottom-right" richColors theme="light" />
+        </QueryProvider>
       </body>
     </html>
   );

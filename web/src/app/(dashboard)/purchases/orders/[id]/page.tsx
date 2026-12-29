@@ -7,7 +7,7 @@ import { money } from "@/lib/data";
 import { getPurchaseOrderDetail, stageIndex, STATUS_META } from "@/lib/purchasing/data";
 
 export async function generateMetadata() {
-  return { title: "Purchase Order — Inventory Pro" };
+  return { title: "Purchase Order — SANTRACK" };
 }
 
 export default async function PODetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +39,7 @@ export default async function PODetailPage({ params }: { params: Promise<{ id: s
       </div>
 
       {/* Workflow timeline */}
-      <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm mb-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs mb-lg">
         <WorkflowTimeline current={stage} cancelled={cancelled} />
       </div>
 
@@ -104,7 +104,7 @@ export default async function PODetailPage({ params }: { params: Promise<{ id: s
 
         {/* Right sidebar */}
         <div className="flex flex-col gap-lg">
-          <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+          <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
             <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-sm">Quick Actions</h3>
             <div className="grid grid-cols-2 gap-2">
               <Action icon="print" label="Print" />
@@ -142,7 +142,7 @@ export default async function PODetailPage({ params }: { params: Promise<{ id: s
 
 function Section({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
       <div className="flex items-center gap-2 mb-md"><Icon name={icon} className="text-primary" /><h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3></div>
       {children}
     </div>
@@ -150,7 +150,7 @@ function Section({ title, icon, children }: { title: string; icon: string; child
 }
 function InfoCard({ title, icon, children }: { title: string; icon: string; children: React.ReactNode }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
       <div className="flex items-center gap-2 mb-sm"><Icon name={icon} size={18} className="text-on-surface-variant" /><h4 className="font-body-md text-body-md font-semibold text-on-surface">{title}</h4></div>
       <div className="space-y-1">{children}</div>
     </div>
@@ -167,7 +167,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
 function Event({ dot, title, meta }: { dot: string; title: string; meta: string }) {
   return (
     <li className="ml-4">
-      <span className={`absolute -left-[5px] w-2.5 h-2.5 rounded-full ring-4 ring-surface ${dot}`} />
+      <span className={`absolute left-[-5px] w-2.5 h-2.5 rounded-full ring-4 ring-surface ${dot}`} />
       <p className="font-body-sm text-body-sm text-on-surface font-medium">{title}</p>
       <p className="font-label-md text-label-md text-on-surface-variant">{meta}</p>
     </li>

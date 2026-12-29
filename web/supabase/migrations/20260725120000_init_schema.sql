@@ -1,5 +1,5 @@
 -- ============================================================================
--- Smart Inventory & POS — multi-tenant schema
+-- SANTRACK — modular multi-tenant business platform schema
 -- Every business (organization) owns its own users, products, customers,
 -- warehouses, invoices and reports. Tenant isolation is enforced with RLS:
 -- a row is only visible/writable to members of its organization.

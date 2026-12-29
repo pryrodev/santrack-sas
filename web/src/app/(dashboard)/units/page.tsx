@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/rbac";
 import { getUnits } from "@/lib/data";
 import { createUnit, deleteUnit } from "@/lib/config/actions";
 
-export const metadata = { title: "Units of Measure — Inventory Pro" };
+export const metadata = { title: "Units of Measure — SANTRACK" };
 
 export default async function UnitsPage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -30,7 +30,7 @@ export default async function UnitsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Defined units */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-outline-variant flex justify-between items-center bg-surface-container-low/50">
               <h3 className="font-headline-lg text-headline-lg text-on-surface text-[18px]">
                 Defined Units
@@ -61,7 +61,7 @@ export default async function UnitsPage() {
                       <tr key={u.id} className="border-b border-outline-variant/50 hover:bg-surface-container-low transition-colors group">
                         <td className="px-6 py-4 font-body-md text-body-md text-on-surface font-medium">{u.name}</td>
                         <td className="px-6 py-4 font-body-sm text-body-sm text-on-surface-variant">
-                          <span className="bg-surface-variant px-2 py-1 rounded font-mono text-xs text-on-surface">{u.code}</span>
+                          <span className="bg-surface-variant px-2 py-1 rounded-sm font-mono text-xs text-on-surface">{u.code}</span>
                         </td>
                         <td className="px-6 py-4">
                           {u.baseUnit ? (
@@ -88,7 +88,7 @@ export default async function UnitsPage() {
 
         {/* Info panel */}
         <div className="lg:col-span-1">
-          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-sm overflow-hidden h-full">
+          <div className="bg-surface-container-lowest rounded-xl border border-outline-variant shadow-xs overflow-hidden h-full">
             <div className="px-6 py-4 border-b border-outline-variant bg-surface-container-low/50">
               <h3 className="font-headline-lg text-headline-lg text-on-surface text-[18px]">
                 About Units
@@ -125,7 +125,7 @@ function NewUnitDialog() {
       title="New Unit"
       submitLabel="Add Unit"
       action={createUnit}
-      triggerClassName="flex items-center gap-2 bg-primary text-on-primary font-label-md text-label-md py-2 px-5 rounded-lg hover:bg-primary/90 transition-colors shadow-sm w-fit"
+      triggerClassName="flex items-center gap-2 bg-primary text-on-primary font-label-md text-label-md py-2 px-5 rounded-lg hover:bg-primary/90 transition-colors shadow-xs w-fit"
     >
       <div className="grid grid-cols-2 gap-md">
         <div>
@@ -138,7 +138,7 @@ function NewUnitDialog() {
         </div>
       </div>
       <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
-        <input name="base_unit" type="checkbox" className="rounded border-outline-variant text-primary focus:ring-primary" />
+        <input name="base_unit" type="checkbox" className="rounded-sm border-outline-variant text-primary focus:ring-primary" />
         Set as base unit
       </label>
     </CrudDialog>

@@ -33,7 +33,7 @@ export default async function ScheduledReportsPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
         {/* Schedule builder */}
-        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">New Schedule</h3>
           <div className="space-y-md">
             <div>
@@ -73,7 +73,7 @@ export default async function ScheduledReportsPage() {
 
         {/* Generate now + history */}
         <div className="flex flex-col gap-lg">
-          <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm">
+          <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs">
             <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Generate a report now</h3>
             <p className="font-body-sm text-body-sm text-on-surface-variant mb-md">Open any report and export it immediately — no scheduling needed.</p>
             <div className="grid grid-cols-2 gap-sm">
@@ -84,7 +84,7 @@ export default async function ScheduledReportsPage() {
             </div>
           </div>
 
-          <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm flex-1">
+          <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs flex-1">
             <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Delivery History</h3>
             <div className="flex flex-col items-center justify-center text-center py-lg text-on-surface-variant gap-2">
               <Icon name="mark_email_read" size={32} className="text-outline-variant" />

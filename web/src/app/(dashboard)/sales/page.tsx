@@ -8,7 +8,7 @@ import { requireRole } from "@/lib/rbac";
 import { money, compactMoney } from "@/lib/data";
 import { getSalesOverview, SALES_STATUS_META, PAY_LABEL } from "@/lib/sales/data";
 
-export const metadata = { title: "Sales Overview — Inventory Pro" };
+export const metadata = { title: "Sales Overview — SANTRACK" };
 
 const PAY_COLORS = ["#0b7a52", "#1f6f8b", "#e5a05a", "#8a5cf6"];
 
@@ -31,7 +31,7 @@ export default async function SalesOverviewPage() {
           <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Revenue command centre — orders, payments, customers and performance.</p>
         </div>
         <div className="flex flex-wrap items-center gap-sm">
-          <Link href="/pos" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-sm">
+          <Link href="/pos" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs">
             <Icon name="point_of_sale" size={16} /> New Sale
           </Link>
           <Link href="/orders" className="flex items-center gap-2 px-4 py-2 border border-outline-variant rounded-lg text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">
@@ -57,11 +57,11 @@ export default async function SalesOverviewPage() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Sales</h3>
           <div className="h-[280px]"><RevenueExpenseBars labels={a.byMonth.map((m) => m.label)} income={a.byMonth.map((m) => Math.round(m.value))} expense={a.byMonth.map(() => 0)} /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Payment Methods</h3>
           <div className="h-[180px] relative mb-md">
             <Donut labels={a.byPayment.map((p) => PAY_LABEL[p.method] ?? p.method)} values={a.byPayment.map((p) => Math.round(p.amount))} colors={PAY_COLORS} />
@@ -77,11 +77,11 @@ export default async function SalesOverviewPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Sales Trend (12 months)</h3>
           <div className="h-[240px]"><TrendLine labels={a.byMonth.map((m) => m.label)} values={a.byMonth.map((m) => Math.round(m.value))} label="Sales" color="#0b7a52" /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Top Products</h3>
           <RankBars rows={a.byProduct.slice(0, 6).map((p) => ({ label: p.name, value: p.revenue, display: money(p.revenue, currency), sub: `${p.qty} sold` }))} emptyText="No sales yet." />
         </div>
@@ -89,7 +89,7 @@ export default async function SalesOverviewPage() {
 
       {/* Recent orders + AI */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-lg">
-        <div className="xl:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="xl:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant flex items-center justify-between bg-surface-container-lowest">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Orders</h3>
             <Link href="/orders" className="text-primary font-label-md text-label-md hover:underline">View all</Link>
@@ -129,7 +129,7 @@ export default async function SalesOverviewPage() {
         </div>
 
         {/* AI insights */}
-        <div className="bg-gradient-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-sm flex flex-col">
+        <div className="bg-linear-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-xs flex flex-col">
           <div className="flex items-center gap-2 mb-md">
             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Icon name="auto_awesome" filled /></div>
             <h3 className="font-headline-lg text-headline-lg text-on-surface">AI Sales Insights</h3>

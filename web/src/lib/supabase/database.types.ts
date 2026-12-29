@@ -14,6 +14,259 @@ export type Database = {
   }
   public: {
     Tables: {
+      platform_audit_logs: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          details: Json
+          id: string
+          severity: Database["public"]["Enums"]["log_severity"]
+          summary: string
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          severity?: Database["public"]["Enums"]["log_severity"]
+          summary: string
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          details?: Json
+          id?: string
+          severity?: Database["public"]["Enums"]["log_severity"]
+          summary?: string
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: []
+      }
+      platform_billing_plans: {
+        Row: {
+          active: boolean
+          annual_price: number
+          code: string
+          created_at: string
+          currency: string
+          description: string
+          id: string
+          included_products: number | null
+          included_users: number | null
+          monthly_price: number
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          annual_price?: number
+          code: string
+          created_at?: string
+          currency?: string
+          description?: string
+          id?: string
+          included_products?: number | null
+          included_users?: number | null
+          monthly_price?: number
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          annual_price?: number
+          code?: string
+          created_at?: string
+          currency?: string
+          description?: string
+          id?: string
+          included_products?: number | null
+          included_users?: number | null
+          monthly_price?: number
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      platform_settings: {
+        Row: { description: string; key: string; updated_at: string; updated_by: string | null; value: Json }
+        Insert: { description?: string; key: string; updated_at?: string; updated_by?: string | null; value: Json }
+        Update: { description?: string; key?: string; updated_at?: string; updated_by?: string | null; value?: Json }
+        Relationships: []
+      }
+      platform_modules: {
+        Row: {
+          available: boolean
+          category: string
+          created_at: string
+          default_enabled: boolean
+          description: string
+          module_key: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          available?: boolean
+          category?: string
+          created_at?: string
+          default_enabled?: boolean
+          description?: string
+          module_key: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          available?: boolean
+          category?: string
+          created_at?: string
+          default_enabled?: boolean
+          description?: string
+          module_key?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      organization_modules: {
+        Row: {
+          assigned_by: string | null
+          configuration: Json
+          enabled: boolean
+          module_key: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          configuration?: Json
+          enabled?: boolean
+          module_key: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_by?: string | null
+          configuration?: Json
+          enabled?: boolean
+          module_key?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "organization_modules_module_key_fkey"; columns: ["module_key"]; isOneToOne: false; referencedRelation: "platform_modules"; referencedColumns: ["module_key"] },
+          { foreignKeyName: "organization_modules_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+        ]
+      }
+      platform_subscriptions: {
+        Row: {
+          billing_interval: string
+          canceled_at: string | null
+          current_period_end: string | null
+          current_period_start: string | null
+          internal_notes: string
+          organization_id: string
+          plan_id: string | null
+          started_at: string | null
+          status: string
+          trial_ends_at: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          billing_interval?: string
+          canceled_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          internal_notes?: string
+          organization_id: string
+          plan_id?: string | null
+          started_at?: string | null
+          status?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          billing_interval?: string
+          canceled_at?: string | null
+          current_period_end?: string | null
+          current_period_start?: string | null
+          internal_notes?: string
+          organization_id?: string
+          plan_id?: string | null
+          started_at?: string | null
+          status?: string
+          trial_ends_at?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          { foreignKeyName: "platform_subscriptions_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: true; referencedRelation: "organizations"; referencedColumns: ["id"] },
+          { foreignKeyName: "platform_subscriptions_plan_id_fkey"; columns: ["plan_id"]; isOneToOne: false; referencedRelation: "platform_billing_plans"; referencedColumns: ["id"] },
+        ]
+      }
+      platform_support_messages: {
+        Row: { author_user_id: string | null; body: string; created_at: string; id: string; is_internal: boolean; ticket_id: string }
+        Insert: { author_user_id?: string | null; body: string; created_at?: string; id?: string; is_internal?: boolean; ticket_id: string }
+        Update: { author_user_id?: string | null; body?: string; created_at?: string; id?: string; is_internal?: boolean; ticket_id?: string }
+        Relationships: [
+          { foreignKeyName: "platform_support_messages_ticket_id_fkey"; columns: ["ticket_id"]; isOneToOne: false; referencedRelation: "platform_support_tickets"; referencedColumns: ["id"] },
+        ]
+      }
+      platform_support_tickets: {
+        Row: {
+          assigned_to: string | null
+          category: string
+          created_at: string
+          created_by: string | null
+          id: string
+          organization_id: string
+          priority: string
+          requester_email: string
+          requester_name: string
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id: string
+          priority?: string
+          requester_email?: string
+          requester_name?: string
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          organization_id?: string
+          priority?: string
+          requester_email?: string
+          requester_name?: string
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          { foreignKeyName: "platform_support_tickets_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+        ]
+      }
       audit_logs: {
         Row: {
           action: string
@@ -412,6 +665,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      platform_admin_memberships: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          role: Database["public"]["Enums"]["platform_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          role: Database["public"]["Enums"]["platform_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          role?: Database["public"]["Enums"]["platform_role"]
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -983,6 +1257,13 @@ export type Database = {
       seed_demo_data: { Args: { org: string }; Returns: undefined }
     }
     Enums: {
+      platform_role:
+        | "super_admin"
+        | "platform_operator"
+        | "support_agent"
+        | "billing_admin"
+        | "auditor"
+        | "settings_admin"
       log_severity: "info" | "warning" | "critical"
       movement_type:
         | "receiving"

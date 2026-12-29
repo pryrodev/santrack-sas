@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { transferStock } from "@/lib/workflows/actions";
 
-export const metadata = { title: "Stock Transfers — Inventory Pro" };
+export const metadata = { title: "Stock Transfers — SANTRACK" };
 
 export default async function TransfersPage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -45,7 +45,7 @@ export default async function TransfersPage() {
         </div>
       )}
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Transfer History</h3>
           <span className="font-body-sm text-body-sm text-on-surface-variant">{transfers.length} movements</span>
@@ -103,7 +103,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
       title="Transfer Stock"
       submitLabel="Transfer"
       action={transferStock}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
         <label className={labelCls}>Product *</label>

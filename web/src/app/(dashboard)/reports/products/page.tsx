@@ -35,7 +35,7 @@ export default async function ProductReportPage() {
         <ProductList title="Most Profitable" icon="savings" rows={p.mostProfitable} currency={currency} metric="profit" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest flex items-center gap-2">
           <Icon name="trending_down" className="text-tertiary" />
           <h3 className="font-headline-lg text-headline-lg text-on-surface">Slow Moving Products</h3>
@@ -73,7 +73,7 @@ export default async function ProductReportPage() {
 
 function ProductList({ title, icon, rows, currency, metric }: { title: string; icon: string; rows: { name: string; sku: string; units: number; revenue: number; profit: number; margin: number }[]; currency: string; metric: "units" | "profit" }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
       <div className="p-md border-b border-outline-variant bg-surface-container-lowest flex items-center gap-2">
         <Icon name={icon} className="text-primary" />
         <h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3>

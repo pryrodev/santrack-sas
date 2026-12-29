@@ -5,7 +5,7 @@ export default function Loading() {
       <div className="flex justify-between items-end mb-lg">
         <div>
           <div className="h-8 w-56 bg-surface-container-high rounded-lg" />
-          <div className="h-4 w-40 bg-surface-container-high rounded mt-sm" />
+          <div className="h-4 w-40 bg-surface-container-high rounded-sm mt-sm" />
         </div>
         <div className="hidden sm:flex gap-sm">
           <div className="h-9 w-24 bg-surface-container-high rounded-md" />

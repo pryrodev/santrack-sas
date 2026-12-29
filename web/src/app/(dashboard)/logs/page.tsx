@@ -3,7 +3,7 @@ import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getAuditLogs, type LogSeverity } from "@/lib/data";
 
-export const metadata = { title: "System Logs & Audit — Inventory Pro" };
+export const metadata = { title: "System Logs & Audit — SANTRACK" };
 
 const SEV_PILL: Record<LogSeverity, string> = {
   info: "bg-primary-container/30 text-primary",
@@ -30,7 +30,7 @@ export default async function LogsPage() {
           </p>
         </div>
         <div className="flex gap-3">
-          <button className="px-4 py-2 rounded bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-outline-variant/50 flex items-center gap-2 transition-colors">
+          <button className="px-4 py-2 rounded-sm bg-surface-container-highest text-on-surface font-label-md text-label-md hover:bg-outline-variant/50 flex items-center gap-2 transition-colors">
             <Icon name="download" size={18} /> Export Logs
           </button>
         </div>
@@ -47,7 +47,7 @@ export default async function LogsPage() {
         {/* Log area */}
         <div className="col-span-12 lg:col-span-9 flex flex-col gap-4">
           {/* Table */}
-          <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-lg shadow-sm overflow-hidden">
+          <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-lg shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -69,7 +69,7 @@ export default async function LogsPage() {
                       <tr key={l.id} className="border-b border-outline-variant/10 hover:bg-surface-container-low/50 transition-colors">
                         <td className="py-3 px-4 font-mono text-xs text-on-surface-variant whitespace-nowrap">{l.date} · {l.time}</td>
                         <td className="py-3 px-4">
-                          <span className={`px-2 py-0.5 rounded text-[10px] uppercase font-bold ${SEV_PILL[l.severity]}`}>{l.severity}</span>
+                          <span className={`px-2 py-0.5 rounded-sm text-[10px] uppercase font-bold ${SEV_PILL[l.severity]}`}>{l.severity}</span>
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ function SummaryWidget({
   note: string;
 }) {
   return (
-    <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-md shadow-sm">
+    <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-lg p-md shadow-xs">
       <div className="flex justify-between items-start mb-2">
         <span className="font-label-md text-label-md text-on-surface-variant">{label}</span>
         <Icon name={icon} size={20} className="text-primary" />

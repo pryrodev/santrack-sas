@@ -5,7 +5,7 @@ import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getWarehousesWithStats, getMembers, compactMoney } from "@/lib/data";
 
-export const metadata = { title: "Company Workspace — Inventory Pro" };
+export const metadata = { title: "Company Workspace — SANTRACK" };
 
 export default async function WorkspacePage() {
   await requireRole(["owner", "admin"]);
@@ -36,7 +36,7 @@ export default async function WorkspacePage() {
           </p>
         </div>
         <div className="flex gap-sm shrink-0">
-          <Link href="/warehouse" className="px-md py-2 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity font-label-md text-label-md flex items-center gap-xs shadow-sm">
+          <Link href="/warehouse" className="px-md py-2 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-opacity font-label-md text-label-md flex items-center gap-xs shadow-xs">
             <Icon name="warehouse" size={18} /> Manage Warehouses
           </Link>
         </div>
@@ -78,7 +78,7 @@ export default async function WorkspacePage() {
                       <tr key={w.id} className="hover:bg-surface-container-low transition-colors">
                         <td className="p-md">
                           <div className="flex items-center gap-sm">
-                            <div className={`w-8 h-8 rounded flex items-center justify-center shrink-0 ${w.isPrimary ? "bg-primary-container/20 text-primary" : "bg-surface-dim text-on-surface-variant"}`}>
+                            <div className={`w-8 h-8 rounded-sm flex items-center justify-center shrink-0 ${w.isPrimary ? "bg-primary-container/20 text-primary" : "bg-surface-dim text-on-surface-variant"}`}>
                               <Icon name={w.isPrimary ? "apartment" : "warehouse"} size={18} />
                             </div>
                             <p className="text-body-sm font-body-sm font-semibold text-on-surface">{w.name}</p>

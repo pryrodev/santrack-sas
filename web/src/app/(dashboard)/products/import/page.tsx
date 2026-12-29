@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 import { requireRole } from "@/lib/rbac";
 import { ImportClient } from "./ImportClient";
 
-export const metadata = { title: "Import Products — Inventory Pro" };
+export const metadata = { title: "Import Products — SANTRACK" };
 
 export default async function ImportProductsPage() {
   await requireRole(["owner", "admin", "manager"]);

@@ -1,44 +1,65 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import type { UserRole } from "@/lib/supabase/database.types";
+import type { PlatformRole } from "@/lib/admin/permissions";
 
 /**
- * Fixed-fluid application chrome: a 280px fixed sidebar (drawer on mobile) plus a
+ * Fixed-fluid application chrome: a 248px fixed sidebar (drawer on mobile) plus a
  * sticky top bar. Pages supply their own <main> so each screen keeps its exact
  * padding/background from the source design.
  */
 export function AppShell({
   children,
   isPlatformAdmin = false,
+  platformRoles = [],
+  platformName = "SANTRACK",
+  workspaceName = "Workspace",
+  enabledModules = null,
   userName = "You",
+  userEmail,
   avatarUrl = null,
   role,
 }: {
   children: React.ReactNode;
   isPlatformAdmin?: boolean;
+  platformRoles?: PlatformRole[];
+  platformName?: string;
+  workspaceName?: string;
+  enabledModules?: string[] | null;
   userName?: string;
+  userEmail?: string | null;
   avatarUrl?: string | null;
   role?: UserRole;
 }) {
   const [open, setOpen] = useState(false);
 
+  useEffect(() => {
+    if (!open) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
   return (
-    <div className="min-h-screen flex bg-background text-on-background">
-      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} role={role} />
+    <div className="min-h-screen flex bg-white text-on-background">
+      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformName={platformName} workspaceName={workspaceName} enabledModules={enabledModules} role={role} />
 
       {open && (
-        <div
+        <button
+          type="button"
           className="fixed inset-0 bg-black/40 z-40 md:hidden"
           onClick={() => setOpen(false)}
-          aria-hidden="true"
+          aria-label="Close navigation menu"
         />
       )}
 
-      <div className="flex-1 md:ml-[280px] min-w-0 flex flex-col">
-        <TopBar onMenu={() => setOpen(true)} userName={userName} avatarUrl={avatarUrl} />
+      <div className="flex-1 md:ml-[248px] min-w-0 flex flex-col bg-white">
+        <TopBar onMenu={() => setOpen((current) => !current)} menuOpen={open} userName={userName} userEmail={userEmail} avatarUrl={avatarUrl} role={role} enabledModules={enabledModules} />
         {children}
       </div>
     </div>

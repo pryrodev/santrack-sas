@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { RefreshCw } from "lucide-react";
 import { Icon } from "@/components/Icon";
+import { StatCards } from "@/components/StatCards";
+import { Button } from "@/components/ui/button";
 import { RevenueChart } from "@/components/charts/RevenueChart";
 import { InventoryDonut } from "@/components/charts/InventoryDonut";
 import { getActiveOrg } from "@/lib/org";
+import { getPlatformContext } from "@/lib/admin/data";
+import { hasPlatformPermission } from "@/lib/admin/permissions";
 import {
   getDashboardMetrics,
   getTodaySales,
@@ -12,7 +18,7 @@ import {
   type ChartData,
 } from "@/lib/data";
 
-export const metadata = { title: "Executive Dashboard — Inventory Pro" };
+export const metadata = { title: "Executive Dashboard — SANTRACK" };
 
 const EMPTY_CHARTS: ChartData = {
   revenue: { labels: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], values: [0, 0, 0, 0, 0, 0, 0] },
@@ -21,6 +27,8 @@ const EMPTY_CHARTS: ChartData = {
 };
 
 export default async function DashboardPage() {
+  const platformContext = await getPlatformContext();
+  if (hasPlatformPermission(platformContext.roles, "overview.read")) redirect("/platform");
   const org = await getActiveOrg();
   const metrics = org
     ? await getDashboardMetrics(org.orgId)
@@ -43,7 +51,7 @@ export default async function DashboardPage() {
   });
 
   return (
-    <main className="flex-1 p-md md:p-gutter max-w-container-max mx-auto w-full">
+    <main className="flex-1 bg-card p-md md:p-gutter max-w-container-max mx-auto w-full">
       {/* Page header */}
       <div className="flex justify-between items-end mb-lg">
         <div>
@@ -59,7 +67,7 @@ export default async function DashboardPage() {
             <Icon name="calendar_today" size={16} />
             Today
           </button>
-          <button className="flex items-center gap-sm px-md py-sm bg-primary text-on-primary rounded-md font-label-md text-label-md hover:bg-on-primary-fixed-variant transition-colors shadow-sm">
+          <button className="flex items-center gap-sm px-md py-sm bg-primary text-on-primary rounded-md font-label-md text-label-md hover:bg-on-primary-fixed-variant transition-colors shadow-xs">
             <Icon name="download" size={16} />
             Export
           </button>
@@ -67,44 +75,51 @@ export default async function DashboardPage() {
       </div>
 
       {/* KPI grid — live */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <KpiCard
-          label="Today's Sales"
-          icon="point_of_sale"
-          iconClass="text-primary"
-          value={compactMoney(todaySales.total, currency)}
-          delta={`${todaySales.count} ${todaySales.count === 1 ? "order" : "orders"} today`}
-          deltaClass="text-on-surface-variant"
-          deltaIcon="receipt_long"
-        />
-        <KpiCard
-          label="Active Customers"
-          icon="groups"
-          iconClass="text-tertiary"
-          value={metrics.customerCount.toLocaleString()}
-          delta="In your workspace"
-          deltaClass="text-on-surface-variant"
-          deltaIcon="person"
-        />
-        <KpiCard
-          label="Low Stock"
-          icon="warning"
-          iconClass="text-error"
-          value={metrics.lowStockCount.toLocaleString()}
-          delta={metrics.lowStockCount > 0 ? "Need reorder soon" : "All stock healthy"}
-          deltaClass={metrics.lowStockCount > 0 ? "text-error" : "text-primary"}
-          deltaIcon={metrics.lowStockCount > 0 ? "trending_down" : "check_circle"}
-        />
-        <KpiCard
-          label="Inventory Value"
-          icon="monitoring"
-          iconClass="text-primary-container"
-          value={compactMoney(metrics.inventoryValue, currency)}
-          delta="On hand at retail"
-          deltaClass="text-on-surface-variant"
-          deltaIcon="payments"
-        />
-      </div>
+      <StatCards
+        className="mb-lg"
+        title="Inventory Snapshot"
+        description={`Generated ${today}${org ? ` from ${org.orgName}` : ""}.`}
+        action={
+          <Button
+            variant="outline"
+            size="sm"
+            render={<Link href="/reports" />}
+          >
+            <RefreshCw />
+            Generate report
+          </Button>
+        }
+        items={[
+          {
+            id: "today-sales",
+            label: "Today’s Sales",
+            value: compactMoney(todaySales.total, currency),
+            description: `${todaySales.count} ${todaySales.count === 1 ? "order" : "orders"} today`,
+            tone: "positive",
+          },
+          {
+            id: "active-customers",
+            label: "Active Customers",
+            value: metrics.customerCount.toLocaleString(),
+            description: "In your workspace",
+            tone: "neutral",
+          },
+          {
+            id: "low-stock",
+            label: "Low Stock",
+            value: metrics.lowStockCount.toLocaleString(),
+            description: metrics.lowStockCount > 0 ? "Need reorder soon" : "All stock healthy",
+            tone: metrics.lowStockCount > 0 ? "negative" : "positive",
+          },
+          {
+            id: "inventory-value",
+            label: "Inventory Value",
+            value: compactMoney(metrics.inventoryValue, currency),
+            description: "On hand at retail",
+            tone: "positive",
+          },
+        ]}
+      />
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-md mb-lg">
@@ -115,7 +130,7 @@ export default async function DashboardPage() {
             </h3>
             <div className="flex gap-sm">
               <span className="font-label-md text-label-md px-sm py-xs bg-surface-container-low rounded-md text-on-surface-variant cursor-pointer hover:bg-surface-container-high">1W</span>
-              <span className="font-label-md text-label-md px-sm py-xs bg-primary text-on-primary rounded-md cursor-pointer shadow-sm">1M</span>
+              <span className="font-label-md text-label-md px-sm py-xs bg-primary text-on-primary rounded-md cursor-pointer shadow-xs">1M</span>
               <span className="font-label-md text-label-md px-sm py-xs bg-surface-container-low rounded-md text-on-surface-variant cursor-pointer hover:bg-surface-container-high">1Y</span>
             </div>
           </div>
@@ -266,44 +281,6 @@ function compactUnits(n: number): string {
   return new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(n);
 }
 
-function KpiCard({
-  label,
-  icon,
-  iconClass,
-  value,
-  delta,
-  deltaClass,
-  deltaIcon,
-}: {
-  label: string;
-  icon: string;
-  iconClass: string;
-  value: string;
-  delta: string;
-  deltaClass: string;
-  deltaIcon: string;
-}) {
-  return (
-    <div className="glass-card p-md rounded-xl flex flex-col justify-between">
-      <div className="flex justify-between items-start mb-sm">
-        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">
-          {label}
-        </span>
-        <div className="bg-surface-container-low p-sm rounded-md">
-          <Icon name={icon} className={iconClass} />
-        </div>
-      </div>
-      <div>
-        <div className="font-display-lg text-display-lg text-on-background">{value}</div>
-        <div className={`flex items-center gap-xs mt-xs font-body-sm text-body-sm ${deltaClass}`}>
-          <Icon name={deltaIcon} size={16} />
-          <span>{delta}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-xs">
@@ -361,7 +338,7 @@ function TopRow({
   return (
     <tr className={`${last ? "" : "border-b border-surface-container-highest"} hover:bg-surface-container-low transition-colors`}>
       <td className="py-3 font-semibold text-on-background flex items-center gap-sm">
-        <div className="w-8 h-8 rounded bg-surface-container-high border border-outline-variant flex items-center justify-center">
+        <div className="w-8 h-8 rounded-sm bg-surface-container-high border border-outline-variant flex items-center justify-center">
           <Icon name="inventory_2" size={18} />
         </div>
         {name}

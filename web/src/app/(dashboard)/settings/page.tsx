@@ -1,16 +1,24 @@
 import { getActiveOrg } from "@/lib/org";
 import { getProfile } from "@/lib/data";
+import { getPlatformAdmins, getPlatformContext, getPlatformSettings } from "@/lib/admin/data";
+import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { SettingsTabs } from "./SettingsTabs";
 
-export const metadata = { title: "System Settings — Inventory Pro" };
+export const metadata = { title: "System Settings — SANTRACK" };
 
 export default async function SettingsPage() {
-  const org = await getActiveOrg();
+  const [org, platformContext] = await Promise.all([getActiveOrg(), getPlatformContext()]);
   const profile = org ? await getProfile(org.userId) : { fullName: null, avatarUrl: null };
   const canManage = org?.role === "owner" || org?.role === "admin";
+  const canManagePlatformSettings = hasPlatformPermission(platformContext.roles, "settings.manage");
+  const canReadPlatformAdmins = hasPlatformPermission(platformContext.roles, "platform_admins.read");
+  const [platformSettings, platformAdmins] = await Promise.all([
+    canManagePlatformSettings ? getPlatformSettings() : Promise.resolve(null),
+    canReadPlatformAdmins ? getPlatformAdmins() : Promise.resolve(null),
+  ]);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-surface-container-low p-md md:p-lg lg:p-xl relative">
+    <div className="relative flex-1 overflow-y-auto bg-white p-md md:p-lg lg:p-xl">
       <div className="mb-lg max-w-container-max mx-auto">
         <h1 className="font-headline-xl text-headline-xl text-on-surface">Settings</h1>
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
@@ -23,6 +31,9 @@ export default async function SettingsPage() {
           org={org ? { name: org.orgName, currency: org.currency, taxRate: org.taxRate, role: org.role } : null}
           profile={{ name: profile.fullName ?? "", avatarUrl: profile.avatarUrl }}
           canManage={!!canManage}
+          platformSettings={platformSettings}
+          platformAdmins={platformAdmins}
+          canManagePlatformAdmins={hasPlatformPermission(platformContext.roles, "platform_admins.manage")}
         />
       </div>
     </div>

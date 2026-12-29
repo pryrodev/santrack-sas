@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { createCustomer } from "@/lib/customers/actions";
 
 const inputCls =
-  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
+  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -30,7 +30,7 @@ export function AddCustomerDialog() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex-1 md:flex-none flex items-center justify-center gap-sm bg-primary text-on-primary hover:bg-primary/90 px-lg py-sm rounded font-label-md text-label-md transition-all shadow-sm"
+        className="flex-1 md:flex-none flex items-center justify-center gap-sm bg-primary text-on-primary hover:bg-primary/90 px-lg py-sm rounded-sm font-label-md text-label-md transition-all shadow-xs"
       >
         <Icon name="person_add" size={18} />
         Add Customer
@@ -94,7 +94,7 @@ export function AddCustomerDialog() {
                 <button
                   type="submit"
                   disabled={pending}
-                  className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60 transition-colors font-label-md text-label-md shadow-sm"
+                  className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60 transition-colors font-label-md text-label-md shadow-xs"
                 >
                   {pending ? "Saving…" : "Create Customer"}
                 </button>

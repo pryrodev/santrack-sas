@@ -4,7 +4,7 @@ import { ImageField } from "./ImageField";
 import type { Option, WarehouseOption, ProductEdit } from "@/lib/data";
 
 const inputCls =
-  "w-full bg-surface-container-lowest border border-outline-variant rounded p-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md";
+  "w-full bg-surface-container-lowest border border-outline-variant rounded-sm p-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md";
 
 function Label({ children }: { children: React.ReactNode }) {
   return <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">{children}</label>;
@@ -36,7 +36,7 @@ export function ProductForm({
   return (
     <form action={action} className="bg-background text-on-background min-h-screen flex flex-col">
       {/* Contextual header */}
-      <header className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-outline-variant shadow-sm flex items-center justify-between h-16 px-gutter">
+      <header className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-outline-variant shadow-xs flex items-center justify-between h-16 px-gutter">
         <div className="flex items-center gap-sm">
           <Link href="/products" className="p-sm text-on-surface-variant hover:bg-surface-container-high rounded-full transition-colors flex items-center justify-center">
             <Icon name="arrow_back" />
@@ -48,10 +48,10 @@ export function ProductForm({
         </div>
         <div className="flex items-center gap-md">
           {headerExtra}
-          <Link href="/products" className="px-md py-sm rounded border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">
+          <Link href="/products" className="px-md py-sm rounded-sm border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">
             Cancel
           </Link>
-          <button type="submit" className="px-md py-sm rounded bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:opacity-90 transition-opacity">
+          <button type="submit" className="px-md py-sm rounded-sm bg-primary-container text-on-primary-container font-label-md text-label-md font-semibold hover:opacity-90 transition-opacity">
             {submitLabel}
           </button>
         </div>
@@ -69,7 +69,7 @@ export function ProductForm({
           {/* Left column */}
           <div className="lg:col-span-8 flex flex-col gap-lg">
             {/* General */}
-            <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-lg">
+            <section className="bg-surface rounded-xl border border-outline-variant shadow-xs p-lg">
               <h2 className="font-headline-lg text-headline-lg text-on-surface mb-md">General Information</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md mb-md">
                 <div className="md:col-span-2">
@@ -92,7 +92,7 @@ export function ProductForm({
             </section>
 
             {/* Pricing */}
-            <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-lg">
+            <section className="bg-surface rounded-xl border border-outline-variant shadow-xs p-lg">
               <h2 className="font-headline-lg text-headline-lg text-on-surface mb-md">Pricing</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md">
                 <div>
@@ -115,7 +115,7 @@ export function ProductForm({
             </section>
 
             {/* Inventory */}
-            <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-lg">
+            <section className="bg-surface rounded-xl border border-outline-variant shadow-xs p-lg">
               <div className="flex items-center justify-between mb-md">
                 <h2 className="font-headline-lg text-headline-lg text-on-surface">
                   {initial ? "Stock On Hand" : "Initial Inventory"}
@@ -145,7 +145,7 @@ export function ProductForm({
                   </p>
                 ) : (
                   warehouses.map((w) => (
-                    <div key={w.id} className="flex items-center justify-between p-sm bg-surface-container-lowest border border-outline-variant rounded hover:bg-surface-container-low transition-colors">
+                    <div key={w.id} className="flex items-center justify-between p-sm bg-surface-container-lowest border border-outline-variant rounded-sm hover:bg-surface-container-low transition-colors">
                       <div className="flex items-center gap-sm">
                         <Icon name="warehouse" className="text-outline" />
                         <div>
@@ -157,7 +157,7 @@ export function ProductForm({
                         <input
                           name={`qty_${w.id}`}
                           defaultValue={initial?.stock[w.id] ?? 0}
-                          className="w-full bg-surface border border-outline-variant rounded p-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md text-center"
+                          className="w-full bg-surface border border-outline-variant rounded-sm p-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md text-center"
                           placeholder="Qty"
                           type="number"
                           min="0"
@@ -172,12 +172,12 @@ export function ProductForm({
 
           {/* Right column */}
           <div className="lg:col-span-4 flex flex-col gap-lg">
-            <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-lg">
+            <section className="bg-surface rounded-xl border border-outline-variant shadow-xs p-lg">
               <h2 className="font-headline-lg text-headline-lg text-on-surface mb-md">Product Image</h2>
               <ImageField defaultValue={initial?.imageUrl} />
             </section>
 
-            <section className="bg-surface rounded-xl border border-outline-variant shadow-sm p-lg">
+            <section className="bg-surface rounded-xl border border-outline-variant shadow-xs p-lg">
               <h2 className="font-headline-lg text-headline-lg text-on-surface mb-md">Organization</h2>
               <div className="space-y-md">
                 <div>

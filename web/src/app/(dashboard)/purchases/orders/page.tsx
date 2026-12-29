@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getPurchaseOrders } from "@/lib/purchasing/data";
 import { POTable, type POView } from "./POTable";
 
-export const metadata = { title: "Purchase Orders — Inventory Pro" };
+export const metadata = { title: "Purchase Orders — SANTRACK" };
 
 export default async function PurchaseOrdersPage() {
   const org = await getActiveOrg();
@@ -20,7 +20,7 @@ export default async function PurchaseOrdersPage() {
           <h1 className="font-headline-xl text-headline-xl text-on-surface">Purchase Orders</h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-xs">All procurement orders across suppliers and warehouses.</p>
         </div>
-        <Link href="/rfq" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-sm self-start">
+        <Link href="/rfq" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs self-start">
           <Icon name="add" size={16} /> New Order
         </Link>
       </div>

@@ -51,7 +51,7 @@ export default async function FinancialReportPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Profit &amp; Loss</h3></div>
           <div className="divide-y divide-outline-variant/60">
             {plRows.map((r) => (
@@ -64,13 +64,13 @@ export default async function FinancialReportPage() {
             ))}
           </div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Cash Flow</h3>
           <div className="h-[280px]"><TrendLine labels={s.cashFlow.map((c) => c.label)} values={s.cashFlow.map((c) => Math.round(c.cumulative))} label="Cumulative cash" color="#1f6f8b" /></div>
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
         <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Revenue vs Expenses</h3>
         <div className="h-[280px]"><RevenueExpenseBars labels={s.months.map((m) => m.label)} income={s.months.map((m) => Math.round(m.income))} expense={s.months.map((m) => Math.round(m.expense))} /></div>
       </div>

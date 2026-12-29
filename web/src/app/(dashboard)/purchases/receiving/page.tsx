@@ -6,7 +6,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getProductOptions, getWarehouseOptions, getSupplierOptions, money } from "@/lib/data";
 import { getPurchasingOverview, STATUS_META } from "@/lib/purchasing/data";
 
-export const metadata = { title: "Goods Receiving — Inventory Pro" };
+export const metadata = { title: "Goods Receiving — SANTRACK" };
 
 export default async function ReceivingPage() {
   const org = await getActiveOrg();
@@ -40,7 +40,7 @@ export default async function ReceivingPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
         {/* Open POs to receive */}
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Awaiting Receipt</h3></div>
           {openPOs.length === 0 ? (
             <div className="p-xl text-center text-on-surface-variant"><Icon name="check_circle" size={28} className="text-primary mx-auto mb-2" />Nothing awaiting receipt — all caught up.</div>
@@ -62,7 +62,7 @@ export default async function ReceivingPage() {
         </div>
 
         {/* Recent receiving */}
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Receipts</h3></div>
           <div className="divide-y divide-outline-variant/60">
             {o.receivingActivities.length === 0 ? (

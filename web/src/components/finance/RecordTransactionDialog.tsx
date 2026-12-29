@@ -21,7 +21,7 @@ export function RecordTransactionDialog({
       title="Record Transaction"
       submitLabel="Save Transaction"
       action={createTransaction}
-      triggerClassName={triggerClassName ?? "flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-sm"}
+      triggerClassName={triggerClassName ?? "flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs"}
     >
       <div className="grid grid-cols-2 gap-md">
         <div>

@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance } from "@/lib/finance/data";
 
-export const metadata = { title: "Invoices — Inventory Pro" };
+export const metadata = { title: "Invoices — SANTRACK" };
 
 type InvStatus = "paid" | "pending" | "overdue";
 const PILL: Record<InvStatus, { label: string; cls: string }> = {
@@ -83,7 +83,7 @@ function InvoiceTable({
   icon: string;
 }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
       <div className="p-md border-b border-outline-variant flex items-center gap-2 bg-surface-container-lowest">
         <Icon name={icon} className="text-primary" size={20} />
         <h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3>

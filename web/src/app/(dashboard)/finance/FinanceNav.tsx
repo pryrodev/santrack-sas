@@ -35,7 +35,7 @@ export function FinanceNav() {
                 className={clsx(
                   "flex items-center gap-2 px-3 py-2 rounded-lg font-label-md text-label-md whitespace-nowrap transition-colors shrink-0",
                   active
-                    ? "bg-primary text-on-primary shadow-sm"
+                    ? "bg-primary text-on-primary shadow-xs"
                     : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
                 )}
               >

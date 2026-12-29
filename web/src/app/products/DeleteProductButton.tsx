@@ -14,7 +14,7 @@ export function DeleteProductButton({ action }: { action: () => void | Promise<v
     >
       <button
         type="submit"
-        className="px-md py-sm rounded border border-error/40 text-error hover:bg-error-container/40 transition-colors font-label-md text-label-md flex items-center gap-xs"
+        className="px-md py-sm rounded-sm border border-error/40 text-error hover:bg-error-container/40 transition-colors font-label-md text-label-md flex items-center gap-xs"
       >
         <Icon name="delete" size={18} /> Delete
       </button>

@@ -12,7 +12,13 @@ export type ActiveOrg = {
   taxRate: number;
   role: UserRole;
   active: boolean;
+  enabledModules: string[] | null;
 };
+
+/** Server-side entitlement check for mutations that may bypass route middleware. */
+export function hasWorkspaceModule(org: ActiveOrg, moduleKey: string): boolean {
+  return org.enabledModules?.includes(moduleKey) ?? false;
+}
 
 /**
  * Resolves the signed-in user's active organization (their first membership).
@@ -44,6 +50,11 @@ export const getActiveOrg = cache(
     if (!membership) return null;
 
     const org = membership.organizations;
+    const { data: moduleRows, error: moduleError } = await supabase
+      .from("organization_modules")
+      .select("module_key")
+      .eq("organization_id", membership.organization_id)
+      .eq("enabled", true);
 
     return {
       userId,
@@ -53,6 +64,7 @@ export const getActiveOrg = cache(
       taxRate: org?.tax_rate ?? 0,
       role: membership.role,
       active: org?.is_active ?? true,
+      enabledModules: moduleError ? null : (moduleRows ?? []).map((module) => module.module_key),
     };
   },
 );

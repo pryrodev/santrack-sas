@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getShipments, type ShipmentStatus } from "@/lib/features/data";
 import { createShipment } from "@/lib/features/actions";
 
-export const metadata = { title: "Shipping & Fulfillment — Inventory Pro" };
+export const metadata = { title: "Shipping & Fulfillment — SANTRACK" };
 
 const STATUS_PILL: Record<ShipmentStatus, string> = {
   pending: "bg-surface-container-high text-on-surface-variant border border-outline-variant",
@@ -47,7 +47,7 @@ export default async function ShippingPage() {
         <Kpi label="Total" value={String(shipments.length)} icon="inventory_2" tone="neutral" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Shipments</h3>
         </div>
@@ -100,7 +100,7 @@ function NewShipmentDialog() {
       title="New Shipment"
       submitLabel="Create Shipment"
       action={createShipment}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
         <label className={labelCls}>Tracking Number *</label>

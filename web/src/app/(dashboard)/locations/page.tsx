@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/rbac";
 import { getWarehousesWithStats, money, compactMoney } from "@/lib/data";
 import { createWarehouse, deleteWarehouse } from "@/lib/warehouses/actions";
 
-export const metadata = { title: "Locations — Inventory Pro" };
+export const metadata = { title: "Locations — SANTRACK" };
 
 export default async function LocationsPage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -150,7 +150,7 @@ function NewLocationDialog() {
       title="New Location"
       submitLabel="Add Location"
       action={createWarehouse}
-      triggerClassName="bg-primary hover:opacity-90 text-on-primary rounded-lg py-2 px-4 flex items-center gap-2 transition-colors shadow-sm font-label-md text-label-md"
+      triggerClassName="bg-primary hover:opacity-90 text-on-primary rounded-lg py-2 px-4 flex items-center gap-2 transition-colors shadow-xs font-label-md text-label-md"
     >
       <div>
         <label className={labelCls}>Name *</label>
@@ -161,7 +161,7 @@ function NewLocationDialog() {
         <input name="location" className={fieldCls} placeholder="City, Country" type="text" />
       </div>
       <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
-        <input name="is_primary" type="checkbox" className="rounded border-outline-variant text-primary focus:ring-primary" />
+        <input name="is_primary" type="checkbox" className="rounded-sm border-outline-variant text-primary focus:ring-primary" />
         Set as primary location
       </label>
     </CrudDialog>

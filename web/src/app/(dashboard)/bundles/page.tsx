@@ -6,7 +6,7 @@ import { getProductOptions, money, type Option } from "@/lib/data";
 import { getBundles } from "@/lib/features/data";
 import { createBundle } from "@/lib/features/actions";
 
-export const metadata = { title: "Product Bundles — Inventory Pro" };
+export const metadata = { title: "Product Bundles — SANTRACK" };
 
 export default async function BundlesPage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -38,7 +38,7 @@ export default async function BundlesPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-md">
           {bundles.map((b) => (
-            <div key={b.id} className="bg-surface border border-outline-variant rounded-xl p-lg flex flex-col shadow-sm">
+            <div key={b.id} className="bg-surface border border-outline-variant rounded-xl p-lg flex flex-col shadow-xs">
               <div className="flex items-start justify-between mb-md">
                 <div className="w-12 h-12 rounded-lg bg-primary-container/20 text-primary flex items-center justify-center">
                   <Icon name="widgets" />
@@ -72,7 +72,7 @@ function NewBundleDialog({ products }: { products: (Option & { sku: string })[] 
       title="New Bundle"
       submitLabel="Create Bundle"
       action={createBundle}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div className="grid grid-cols-2 gap-md">
         <div>

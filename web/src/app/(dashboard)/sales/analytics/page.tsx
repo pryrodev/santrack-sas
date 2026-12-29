@@ -6,7 +6,7 @@ import { money, compactMoney } from "@/lib/data";
 import { getSalesAnalytics } from "@/lib/reports/data";
 import { PAY_LABEL } from "@/lib/sales/data";
 
-export const metadata = { title: "Sales Analytics — Inventory Pro" };
+export const metadata = { title: "Sales Analytics — SANTRACK" };
 
 const PAY_COLORS = ["#0b7a52", "#1f6f8b", "#e5a05a", "#8a5cf6"];
 
@@ -39,22 +39,22 @@ export default async function SalesAnalyticsPage() {
       </div>
 
       {/* Trend */}
-      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm mb-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs mb-lg">
         <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Sales (12 months)</h3>
         <div className="h-[300px]"><RevenueExpenseBars labels={s.byMonth.map((m) => m.label)} income={s.byMonth.map((m) => Math.round(m.value))} expense={s.byMonth.map(() => 0)} /></div>
       </div>
 
       {/* Breakdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Sales by Product</h3>
           <RankBars rows={s.byProduct.map((p) => ({ label: p.name, value: p.revenue, display: money(p.revenue, currency), sub: `${p.qty} sold` }))} emptyText="No sales yet." />
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Sales by Category</h3>
           <RankBars rows={s.byCategory.map((c) => ({ label: c.name, value: c.revenue, display: money(c.revenue, currency), sub: `${c.qty} sold` }))} emptyText="No sales yet." />
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Payment Methods</h3>
           <div className="h-[180px] relative mb-md">
             <Donut labels={s.byPayment.map((p) => PAY_LABEL[p.method] ?? p.method)} values={s.byPayment.map((p) => Math.round(p.amount))} colors={PAY_COLORS} />
@@ -72,7 +72,7 @@ export default async function SalesAnalyticsPage() {
 
       {/* Yearly trend */}
       {s.byYear.length > 1 && (
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Yearly Sales</h3>
           <div className="h-[240px]"><TrendLine labels={s.byYear.map((y) => y.year)} values={s.byYear.map((y) => Math.round(y.value))} label="Sales" color="#1f6f8b" /></div>
         </div>

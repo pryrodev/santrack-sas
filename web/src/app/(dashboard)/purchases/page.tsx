@@ -8,7 +8,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getProductOptions, getWarehouseOptions, getSupplierOptions, money, compactMoney } from "@/lib/data";
 import { getPurchasingOverview, STATUS_META } from "@/lib/purchasing/data";
 
-export const metadata = { title: "Purchasing Overview — Inventory Pro" };
+export const metadata = { title: "Purchasing Overview — SANTRACK" };
 
 export default async function PurchasingOverviewPage() {
   const org = await getActiveOrg();
@@ -32,7 +32,7 @@ export default async function PurchasingOverviewPage() {
           <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Procurement command centre — orders, receiving, suppliers and spend.</p>
         </div>
         <div className="flex flex-wrap items-center gap-sm">
-          <Link href="/rfq" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-sm">
+          <Link href="/rfq" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs">
             <Icon name="add" size={16} /> Create PO / RFQ
           </Link>
           <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} />
@@ -56,11 +56,11 @@ export default async function PurchasingOverviewPage() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Purchase Spend</h3>
           <div className="h-[280px]"><RevenueExpenseBars labels={o.spendByMonth.map((m) => m.label)} income={o.spendByMonth.map(() => 0)} expense={o.spendByMonth.map((m) => Math.round(m.value))} /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Order Status</h3>
           <div className="h-[180px] relative mb-md">
             <Donut labels={["Draft", "Ordered", "Partial", "Received"]} values={[o.statusCounts.draft, o.statusCounts.pending, o.statusCounts.partial, o.statusCounts.received]} colors={["#9aa8a0", "#e5a05a", "#1f6f8b", "#0b7a52"]} />
@@ -75,11 +75,11 @@ export default async function PurchasingOverviewPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Purchase Trend (12 months)</h3>
           <div className="h-[240px]"><TrendLine labels={o.spendByMonth.map((m) => m.label)} values={o.spendByMonth.map((m) => Math.round(m.value))} label="Spend" color="#1f6f8b" /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Supplier Performance</h3>
           <RankBars rows={o.supplierRanking.slice(0, 6).map((r) => ({ label: r.name, value: r.value, display: money(r.value, currency) }))} emptyText="No supplier spend yet." />
         </div>
@@ -88,7 +88,7 @@ export default async function PurchasingOverviewPage() {
       {/* Recent POs + receiving + AI */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-lg">
         {/* Recent POs */}
-        <div className="xl:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="xl:col-span-2 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant flex items-center justify-between bg-surface-container-lowest">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Purchase Orders</h3>
             <Link href="/purchases/orders" className="text-primary font-label-md text-label-md hover:underline">View all</Link>
@@ -126,7 +126,7 @@ export default async function PurchasingOverviewPage() {
         </div>
 
         {/* AI insights */}
-        <div className="bg-gradient-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-sm flex flex-col">
+        <div className="bg-linear-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-xs flex flex-col">
           <div className="flex items-center gap-2 mb-md">
             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Icon name="auto_awesome" filled /></div>
             <h3 className="font-headline-lg text-headline-lg text-on-surface">AI Purchasing Insights</h3>
@@ -141,7 +141,7 @@ export default async function PurchasingOverviewPage() {
       </div>
 
       {/* Receiving activities */}
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Receiving Activity</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[560px]">

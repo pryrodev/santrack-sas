@@ -3,7 +3,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance, financeSummary, profitLoss, expenseAnalytics } from "@/lib/finance/data";
 
-export const metadata = { title: "AI Financial Insights — Inventory Pro" };
+export const metadata = { title: "AI Financial Insights — SANTRACK" };
 
 function clamp(n: number) {
   return Math.max(0, Math.min(100, Math.round(n)));
@@ -56,7 +56,7 @@ export default async function FinanceAiPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
         {/* Health score gauge */}
-        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-sm flex flex-col items-center justify-center text-center">
+        <div className="bg-surface border border-outline-variant rounded-xl p-lg shadow-xs flex flex-col items-center justify-center text-center">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md self-start">Business Health Score</h3>
           <div className="relative w-[180px] h-[180px]">
             <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
@@ -143,7 +143,7 @@ export default async function FinanceAiPage() {
 
 function Driver({ icon, label, value, good, note }: { icon: string; label: string; value: string; good: boolean; note: string }) {
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm flex flex-col gap-1">
+    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs flex flex-col gap-1">
       <div className="flex items-center justify-between">
         <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide">{label}</span>
         <Icon name={icon} size={18} className={good ? "text-primary" : "text-tertiary"} />
@@ -157,7 +157,7 @@ function Driver({ icon, label, value, good, note }: { icon: string; label: strin
 function InsightCard({ icon, title, tone, children }: { icon: string; title: string; tone: "primary" | "warning" | "secondary"; children: React.ReactNode }) {
   const toneCls = tone === "primary" ? "bg-primary/10 text-primary" : tone === "warning" ? "bg-tertiary-container/20 text-tertiary" : "bg-secondary-container/20 text-secondary";
   return (
-    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+    <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
       <div className="flex items-center gap-2 mb-md">
         <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${toneCls}`}><Icon name={icon} size={18} /></div>
         <h3 className="font-headline-lg text-headline-lg text-on-surface">{title}</h3>

@@ -4,15 +4,41 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveOrg } from "@/lib/org";
 import { getPlatformContext } from "@/lib/admin/data";
+import { hasPlatformPermission, PLATFORM_ROLES, type PlatformRole } from "@/lib/admin/permissions";
+import type { Json } from "@/lib/supabase/database.types";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
-const ORG_ROLES = ["admin", "manager", "staff", "cashier", "accountant"] as const;
+const ORG_ROLES = ["manager", "staff", "cashier", "accountant"] as const;
 const MISSING_KEY =
   "User creation isn't configured yet. Add SUPABASE_SERVICE_ROLE_KEY to the server environment (.env.local) and restart.";
 
 function validEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+async function recordPlatformAudit(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  event: {
+    actorUserId: string | null;
+    action: string;
+    summary: string;
+    targetType: string;
+    targetId: string | null;
+    severity?: "info" | "warning" | "critical";
+    details?: Json;
+  },
+) {
+  const { error } = await admin.from("platform_audit_logs").insert({
+    actor_user_id: event.actorUserId,
+    action: event.action,
+    summary: event.summary,
+    target_type: event.targetType,
+    target_id: event.targetId,
+    severity: event.severity ?? "info",
+    details: event.details ?? {},
+  });
+  if (error) console.error("Could not record platform audit event.", { action: event.action, error: error.message });
 }
 
 // ---------------------------------------------------------------------------
@@ -73,8 +99,10 @@ export async function createOrgUser(formData: FormData): Promise<ActionResult> {
 // Platform admin creates a new company (organization) + its owner user.
 // ---------------------------------------------------------------------------
 export async function createCompany(formData: FormData): Promise<ActionResult> {
-  const { isPlatformAdmin } = await getPlatformContext();
-  if (!isPlatformAdmin) return { ok: false, error: "Only platform admins can create companies." };
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "companies.create")) {
+    return { ok: false, error: "You do not have permission to create companies." };
+  }
 
   const companyName = String(formData.get("company_name") ?? "").trim();
   const currency = String(formData.get("currency") ?? "USD").trim().toUpperCase() || "USD";
@@ -123,7 +151,457 @@ export async function createCompany(formData: FormData): Promise<ActionResult> {
     return { ok: false, error: memberErr.message };
   }
 
+  const companyId = (orgRow as { id: string }).id;
+  const { data: trialSetting } = await admin
+    .from("platform_settings")
+    .select("value")
+    .eq("key", "default_trial_days")
+    .maybeSingle();
+  const configuredTrialDays = Number(trialSetting?.value ?? 14);
+  const trialDays = Number.isInteger(configuredTrialDays) && configuredTrialDays >= 0 && configuredTrialDays <= 365
+    ? configuredTrialDays
+    : 14;
+  const now = new Date();
+  const trialEndsAt = trialDays > 0
+    ? new Date(now.getTime() + trialDays * 86_400_000).toISOString()
+    : null;
+  const { error: subscriptionError } = await admin.from("platform_subscriptions").insert({
+    organization_id: companyId,
+    status: trialDays > 0 ? "trialing" : "unconfigured",
+    started_at: now.toISOString(),
+    trial_ends_at: trialEndsAt,
+    updated_by: context.userId,
+  });
+  if (subscriptionError) {
+    await admin.from("organizations").delete().eq("id", companyId);
+    await admin.auth.admin.deleteUser(ownerId);
+    return { ok: false, error: "Could not initialize the company subscription." };
+  }
+
+  const { data: defaultModules, error: modulesError } = await admin.from("platform_modules")
+    .select("module_key")
+    .eq("available", true)
+    .eq("default_enabled", true);
+  if (modulesError) {
+    await admin.from("organizations").delete().eq("id", companyId);
+    await admin.auth.admin.deleteUser(ownerId);
+    return { ok: false, error: "Could not initialize company modules." };
+  }
+  if (defaultModules?.length) {
+    const { error: assignmentError } = await admin.from("organization_modules").insert(
+      defaultModules.map((module) => ({ organization_id: companyId, module_key: module.module_key, enabled: true })),
+    );
+    if (assignmentError) {
+      await admin.from("organizations").delete().eq("id", companyId);
+      await admin.auth.admin.deleteUser(ownerId);
+      return { ok: false, error: "Could not initialize company modules." };
+    }
+  }
+
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "company.created",
+    summary: `Created company ${companyName}`,
+    targetType: "company",
+    targetId: companyId,
+    details: { companyName, currency, ownerUserId: ownerId },
+  });
+
   revalidatePath("/platform");
+  revalidatePath("/settings");
+  return { ok: true };
+}
+
+export async function createBillingPlan(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+    return { ok: false, error: "You do not have permission to manage billing plans." };
+  }
+
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const currency = String(formData.get("currency") ?? "USD").trim().toUpperCase();
+  const monthlyPrice = Number(formData.get("monthly_price") ?? 0);
+  const annualPrice = Number(formData.get("annual_price") ?? 0);
+  const usersRaw = String(formData.get("included_users") ?? "").trim();
+  const productsRaw = String(formData.get("included_products") ?? "").trim();
+  const includedUsers = usersRaw ? Number(usersRaw) : null;
+  const includedProducts = productsRaw ? Number(productsRaw) : null;
+  if (name.length < 2) return { ok: false, error: "Enter a plan name with at least two characters." };
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: "Enter a three-letter currency code." };
+  if (![monthlyPrice, annualPrice].every((price) => Number.isFinite(price) && price >= 0)) {
+    return { ok: false, error: "Plan prices must be valid non-negative amounts." };
+  }
+  if ([includedUsers, includedProducts].some((limit) => limit !== null && (!Number.isInteger(limit) || limit < 1))) {
+    return { ok: false, error: "Usage limits must be positive whole numbers or left blank." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const code = name.toLocaleLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  if (!code) return { ok: false, error: "Plan name must contain at least one English letter or number." };
+  const { data: plan, error } = await admin.from("platform_billing_plans").insert({
+    code,
+    name,
+    description,
+    currency,
+    monthly_price: monthlyPrice,
+    annual_price: annualPrice,
+    included_users: includedUsers,
+    included_products: includedProducts,
+  }).select("id").single();
+  if (error || !plan) return { ok: false, error: error?.message ?? "Could not create the billing plan." };
+
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "billing.plan.created",
+    summary: `Created billing plan ${name}`,
+    targetType: "billing_plan",
+    targetId: plan.id,
+    details: { currency, monthlyPrice, annualPrice, includedUsers, includedProducts },
+  });
+  revalidatePath("/platform/billing");
+  return { ok: true };
+}
+
+export async function updateBillingPlan(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+    return { ok: false, error: "You do not have permission to manage billing plans." };
+  }
+  const id = String(formData.get("plan_id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const currency = String(formData.get("currency") ?? "USD").trim().toUpperCase();
+  const monthlyPrice = Number(formData.get("monthly_price") ?? 0);
+  const annualPrice = Number(formData.get("annual_price") ?? 0);
+  const usersRaw = String(formData.get("included_users") ?? "").trim();
+  const productsRaw = String(formData.get("included_products") ?? "").trim();
+  const includedUsers = usersRaw ? Number(usersRaw) : null;
+  const includedProducts = productsRaw ? Number(productsRaw) : null;
+  const active = String(formData.get("active") ?? "false") === "true";
+  if (!id) return { ok: false, error: "Missing billing plan." };
+  if (name.length < 2) return { ok: false, error: "Enter a plan name with at least two characters." };
+  if (!/^[A-Z]{3}$/.test(currency)) return { ok: false, error: "Enter a three-letter currency code." };
+  if (![monthlyPrice, annualPrice].every((price) => Number.isFinite(price) && price >= 0)) {
+    return { ok: false, error: "Plan prices must be valid non-negative amounts." };
+  }
+  if ([includedUsers, includedProducts].some((limit) => limit !== null && (!Number.isInteger(limit) || limit < 1))) {
+    return { ok: false, error: "Usage limits must be positive whole numbers or left blank." };
+  }
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: plan, error } = await admin.from("platform_billing_plans").update({
+    name,
+    description,
+    currency,
+    monthly_price: monthlyPrice,
+    annual_price: annualPrice,
+    included_users: includedUsers,
+    included_products: includedProducts,
+    active,
+    updated_at: new Date().toISOString(),
+  }).eq("id", id).select("id").maybeSingle();
+  if (error || !plan) return { ok: false, error: error?.message ?? "Billing plan not found." };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "billing.plan.updated",
+    summary: `Updated billing plan ${name}`,
+    targetType: "billing_plan",
+    targetId: id,
+    details: { active, currency, monthlyPrice, annualPrice, includedUsers, includedProducts },
+  });
+  revalidatePath("/platform/billing");
+  return { ok: true };
+}
+
+export async function updatePlatformSubscription(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+    return { ok: false, error: "You do not have permission to manage subscriptions." };
+  }
+
+  const organizationId = String(formData.get("organization_id") ?? "");
+  const rawPlanId = String(formData.get("plan_id") ?? "");
+  const planId = rawPlanId && rawPlanId !== "none" ? rawPlanId : null;
+  const status = String(formData.get("status") ?? "");
+  const billingInterval = String(formData.get("billing_interval") ?? "monthly");
+  const periodEndRaw = String(formData.get("current_period_end") ?? "");
+  const trialEndsRaw = String(formData.get("trial_ends_at") ?? "");
+  const internalNotes = String(formData.get("internal_notes") ?? "").trim();
+  const validStatuses = ["unconfigured", "trialing", "active", "past_due", "canceled"];
+  if (!organizationId) return { ok: false, error: "Select a company." };
+  if (!validStatuses.includes(status)) return { ok: false, error: "Select a valid subscription status." };
+  if (billingInterval !== "monthly" && billingInterval !== "annual") {
+    return { ok: false, error: "Select a valid billing interval." };
+  }
+  const parseDate = (value: string) => {
+    if (!value) return null;
+    const date = new Date(`${value}T23:59:59.000Z`);
+    return Number.isNaN(date.getTime()) ? undefined : date.toISOString();
+  };
+  const periodEnd = parseDate(periodEndRaw);
+  const trialEndsAt = parseDate(trialEndsRaw);
+  if (periodEnd === undefined || trialEndsAt === undefined) return { ok: false, error: "Enter valid subscription dates." };
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  if (planId) {
+    const { data: plan } = await admin.from("platform_billing_plans").select("id, active").eq("id", planId).maybeSingle();
+    if (!plan?.active) return { ok: false, error: "Choose an active billing plan." };
+  }
+  const { data: existing, error: lookupError } = await admin.from("platform_subscriptions")
+    .select("started_at")
+    .eq("organization_id", organizationId)
+    .maybeSingle();
+  if (lookupError) return { ok: false, error: lookupError.message };
+  const { error } = await admin.from("platform_subscriptions").upsert({
+    organization_id: organizationId,
+    plan_id: planId,
+    status,
+    billing_interval: billingInterval,
+    current_period_end: periodEnd,
+    trial_ends_at: trialEndsAt,
+    internal_notes: internalNotes,
+    started_at: existing?.started_at ?? (status === "trialing" || status === "active" ? new Date().toISOString() : null),
+    updated_by: context.userId,
+    updated_at: new Date().toISOString(),
+    ...(status === "canceled" ? { canceled_at: new Date().toISOString() } : { canceled_at: null }),
+  });
+  if (error) return { ok: false, error: error.message };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "billing.subscription.updated",
+    summary: `Updated subscription for company ${organizationId}`,
+    targetType: "company",
+    targetId: organizationId,
+    severity: status === "past_due" || status === "canceled" ? "warning" : "info",
+    details: { planId, status, billingInterval, periodEnd, trialEndsAt },
+  });
+  revalidatePath("/platform/billing");
+  revalidatePath("/platform/companies");
+  return { ok: true };
+}
+
+export async function updatePlatformSettings(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "settings.manage")) {
+    return { ok: false, error: "You do not have permission to update platform settings." };
+  }
+
+  const platformName = String(formData.get("platform_name") ?? "").trim();
+  const supportEmail = String(formData.get("support_email") ?? "").trim().toLowerCase();
+  const allowWorkspaceSignup = String(formData.get("allow_workspace_signup") ?? "false") === "true";
+  const maintenanceMode = String(formData.get("maintenance_mode") ?? "false") === "true";
+  const trialDays = Number(formData.get("default_trial_days") ?? "");
+  if (platformName.length < 2 || platformName.length > 80) {
+    return { ok: false, error: "Platform name must be between 2 and 80 characters." };
+  }
+  if (supportEmail && !validEmail(supportEmail)) return { ok: false, error: "Enter a valid support email address." };
+  if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > 365) {
+    return { ok: false, error: "Default trial must be between 0 and 365 days." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const updatedAt = new Date().toISOString();
+  const values = [
+    { key: "platform_name", value: platformName, description: "Name shown in platform administration.", updated_by: context.userId, updated_at: updatedAt },
+    { key: "support_email", value: supportEmail, description: "Support contact shown to workspace users.", updated_by: context.userId, updated_at: updatedAt },
+    { key: "allow_workspace_signup", value: allowWorkspaceSignup, description: "Allow new workspace registration.", updated_by: context.userId, updated_at: updatedAt },
+    { key: "maintenance_mode", value: maintenanceMode, description: "Show a maintenance notice to workspace users.", updated_by: context.userId, updated_at: updatedAt },
+    { key: "default_trial_days", value: trialDays, description: "Trial duration applied to newly created subscriptions.", updated_by: context.userId, updated_at: updatedAt },
+  ];
+  const { error } = await admin.from("platform_settings").upsert(values, { onConflict: "key" });
+  if (error) return { ok: false, error: error.message };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.settings.updated",
+    summary: "Updated platform settings",
+    targetType: "settings",
+    targetId: null,
+    details: {
+      keys: values.map((value) => value.key),
+      maintenanceMode,
+      allowWorkspaceSignup,
+      defaultTrialDays: trialDays,
+    },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/register");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function updateOrganizationModules(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "modules.manage")) {
+    return { ok: false, error: "You do not have permission to manage business modules." };
+  }
+  const organizationId = String(formData.get("organization_id") ?? "");
+  const selectedKeys = [...new Set(formData.getAll("module_key").map((value) => String(value)))];
+  if (!organizationId) return { ok: false, error: "Select a company." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: availableModules, error: moduleError } = await admin.from("platform_modules")
+    .select("module_key")
+    .eq("available", true);
+  if (moduleError) return { ok: false, error: moduleError.message };
+  const availableKeys = new Set((availableModules ?? []).map((module) => module.module_key));
+  if (selectedKeys.some((key) => !availableKeys.has(key))) {
+    return { ok: false, error: "One or more selected modules are unavailable." };
+  }
+  const { data: currentRows, error: currentError } = await admin.from("organization_modules")
+    .select("module_key, configuration")
+    .eq("organization_id", organizationId);
+  if (currentError) return { ok: false, error: currentError.message };
+  const configByKey = new Map((currentRows ?? []).map((row) => [row.module_key, row.configuration] as const));
+  const selected = new Set(selectedKeys);
+  const updates = [...availableKeys].map((moduleKey) => ({
+    organization_id: organizationId,
+    module_key: moduleKey,
+    enabled: selected.has(moduleKey),
+    configuration: configByKey.get(moduleKey) ?? {},
+    assigned_by: context.userId,
+    updated_at: new Date().toISOString(),
+  }));
+  if (updates.length) {
+    const { error } = await admin.from("organization_modules").upsert(updates, { onConflict: "organization_id,module_key" });
+    if (error) return { ok: false, error: error.message };
+  }
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "company.modules.updated",
+    summary: `Updated business modules for company ${organizationId}`,
+    targetType: "company",
+    targetId: organizationId,
+    details: { enabledModules: selectedKeys },
+  });
+  revalidatePath("/platform/modules");
+  revalidatePath("/platform/companies");
+  return { ok: true };
+}
+
+export async function createPlatformSupportTicket(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "support.manage")) {
+    return { ok: false, error: "You do not have permission to manage support tickets." };
+  }
+  const organizationId = String(formData.get("organization_id") ?? "");
+  const subject = String(formData.get("subject") ?? "").trim();
+  const requesterName = String(formData.get("requester_name") ?? "").trim();
+  const requesterEmail = String(formData.get("requester_email") ?? "").trim().toLowerCase();
+  const category = String(formData.get("category") ?? "general");
+  const priority = String(formData.get("priority") ?? "normal");
+  const initialNote = String(formData.get("initial_note") ?? "").trim();
+  if (!organizationId) return { ok: false, error: "Select a company for this support case." };
+  if (subject.length < 4 || subject.length > 160) return { ok: false, error: "Subject must be between 4 and 160 characters." };
+  if (!requesterName) return { ok: false, error: "Enter the requester name." };
+  if (requesterEmail && !validEmail(requesterEmail)) return { ok: false, error: "Enter a valid requester email." };
+  if (initialNote.length < 10 || initialNote.length > 5000) return { ok: false, error: "Add a case note between 10 and 5,000 characters." };
+  if (!["general", "billing", "technical", "account", "security"].includes(category)) return { ok: false, error: "Select a valid support category." };
+  if (!["low", "normal", "high", "urgent"].includes(priority)) return { ok: false, error: "Select a valid priority." };
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: ticket, error } = await admin.from("platform_support_tickets").insert({
+    organization_id: organizationId,
+    subject,
+    requester_name: requesterName,
+    requester_email: requesterEmail,
+    category,
+    priority,
+    assigned_to: context.userId,
+    created_by: context.userId,
+  }).select("id").single();
+  if (error || !ticket) return { ok: false, error: error?.message ?? "Could not create the support case." };
+  const { error: messageError } = await admin.from("platform_support_messages").insert({
+    ticket_id: ticket.id,
+    author_user_id: context.userId,
+    body: initialNote,
+    is_internal: true,
+  });
+  if (messageError) {
+    await admin.from("platform_support_tickets").delete().eq("id", ticket.id);
+    return { ok: false, error: "Could not save the initial internal note." };
+  }
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "support.ticket.created",
+    summary: `Created support case for company ${organizationId}`,
+    targetType: "support_ticket",
+    targetId: ticket.id,
+    details: { category, priority },
+  });
+  revalidatePath("/platform/support");
+  return { ok: true };
+}
+
+export async function updatePlatformSupportTicket(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "support.manage")) {
+    return { ok: false, error: "You do not have permission to manage support tickets." };
+  }
+  const id = String(formData.get("ticket_id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  const priority = String(formData.get("priority") ?? "");
+  const assignment = String(formData.get("assignment") ?? "keep");
+  if (!id) return { ok: false, error: "Missing support ticket." };
+  if (!["open", "in_progress", "waiting", "closed"].includes(status)) return { ok: false, error: "Select a valid ticket status." };
+  if (!["low", "normal", "high", "urgent"].includes(priority)) return { ok: false, error: "Select a valid priority." };
+  if (!["keep", "self", "none"].includes(assignment)) return { ok: false, error: "Select a valid assignment." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const update: {
+    status: string;
+    priority: string;
+    updated_at: string;
+    assigned_to?: string | null;
+  } = { status, priority, updated_at: new Date().toISOString() };
+  if (assignment !== "keep") update.assigned_to = assignment === "self" ? context.userId : null;
+  const { data: ticket, error } = await admin.from("platform_support_tickets").update(update).eq("id", id).select("id").maybeSingle();
+  if (error || !ticket) return { ok: false, error: error?.message ?? "Support case not found." };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "support.ticket.updated",
+    summary: `Updated support case ${id}`,
+    targetType: "support_ticket",
+    targetId: id,
+    details: { status, priority, assignment },
+  });
+  revalidatePath("/platform/support");
+  revalidatePath(`/platform/support/${id}`);
+  return { ok: true };
+}
+
+export async function addPlatformSupportNote(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "support.manage")) {
+    return { ok: false, error: "You do not have permission to manage support tickets." };
+  }
+  const id = String(formData.get("ticket_id") ?? "");
+  const body = String(formData.get("body") ?? "").trim();
+  if (!id) return { ok: false, error: "Missing support ticket." };
+  if (body.length < 3 || body.length > 5000) return { ok: false, error: "Internal note must be between 3 and 5,000 characters." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { error } = await admin.from("platform_support_messages").insert({
+    ticket_id: id,
+    author_user_id: context.userId,
+    body,
+    is_internal: true,
+  });
+  if (error) return { ok: false, error: error.message };
+  await admin.from("platform_support_tickets").update({ updated_at: new Date().toISOString() }).eq("id", id);
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "support.ticket.note_added",
+    summary: `Added an internal note to support case ${id}`,
+    targetType: "support_ticket",
+    targetId: id,
+  });
+  revalidatePath("/platform/support");
+  revalidatePath(`/platform/support/${id}`);
   return { ok: true };
 }
 
@@ -131,8 +609,10 @@ export async function createCompany(formData: FormData): Promise<ActionResult> {
 // Platform admin suspends / reactivates a company (blocks/unblocks its users).
 // ---------------------------------------------------------------------------
 export async function setCompanyActive(formData: FormData): Promise<ActionResult> {
-  const { isPlatformAdmin } = await getPlatformContext();
-  if (!isPlatformAdmin) return { ok: false, error: "Only platform admins can do this." };
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "companies.status.update")) {
+    return { ok: false, error: "You do not have permission to change company status." };
+  }
 
   const orgId = String(formData.get("org_id") ?? "");
   const active = String(formData.get("active") ?? "") === "true";
@@ -144,69 +624,35 @@ export async function setCompanyActive(formData: FormData): Promise<ActionResult
   const { error } = await admin.from("organizations").update({ is_active: active }).eq("id", orgId);
   if (error) return { ok: false, error: error.message };
 
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: active ? "company.reactivated" : "company.suspended",
+    summary: `${active ? "Reactivated" : "Suspended"} company ${orgId}`,
+    targetType: "company",
+    targetId: orgId,
+    severity: active ? "info" : "warning",
+    details: { active },
+  });
+
   revalidatePath("/platform");
-  revalidatePath(`/platform/${orgId}`);
+  revalidatePath("/platform/companies");
   return { ok: true };
 }
 
 // ---------------------------------------------------------------------------
-// Platform admin creates a user inside a SPECIFIC company.
+// Platform super-admin grants or removes a platform role on another user.
 // ---------------------------------------------------------------------------
-export async function createUserInCompany(formData: FormData): Promise<ActionResult> {
-  const { isPlatformAdmin } = await getPlatformContext();
-  if (!isPlatformAdmin) return { ok: false, error: "Only platform admins can do this." };
-
-  const orgId = String(formData.get("org_id") ?? "");
-  const fullName = String(formData.get("full_name") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  const role = String(formData.get("role") ?? "staff");
-
-  if (!orgId) return { ok: false, error: "Missing company." };
-  if (!fullName) return { ok: false, error: "Enter the person's name." };
-  if (!validEmail(email)) return { ok: false, error: "Enter a valid email address." };
-  if (password.length < 6) return { ok: false, error: "Password must be at least 6 characters." };
-  if (!ORG_ROLES.includes(role as (typeof ORG_ROLES)[number])) {
-    return { ok: false, error: "Pick a valid role." };
+export async function setPlatformRole(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "platform_admins.manage")) {
+    return { ok: false, error: "You do not have permission to manage platform admins." };
   }
-
-  const admin = createAdminClient();
-  if (!admin) return { ok: false, error: MISSING_KEY };
-
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName },
-  });
-  if (createErr || !created.user) {
-    return { ok: false, error: createErr?.message ?? "Could not create the user." };
-  }
-
-  const { error: memberErr } = await admin.from("organization_members").insert({
-    organization_id: orgId,
-    user_id: created.user.id,
-    role,
-  });
-  if (memberErr) {
-    await admin.auth.admin.deleteUser(created.user.id);
-    return { ok: false, error: memberErr.message };
-  }
-
-  revalidatePath("/platform");
-  revalidatePath(`/platform/${orgId}`);
-  return { ok: true };
-}
-
-// ---------------------------------------------------------------------------
-// Platform admin grants/revokes platform-admin on another user (by email).
-// ---------------------------------------------------------------------------
-export async function setPlatformAdmin(formData: FormData): Promise<ActionResult> {
-  const { isPlatformAdmin } = await getPlatformContext();
-  if (!isPlatformAdmin) return { ok: false, error: "Only platform admins can do this." };
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const role = String(formData.get("role") ?? "") as PlatformRole;
+  const enabled = String(formData.get("enabled") ?? "true") === "true";
   if (!validEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  if (!PLATFORM_ROLES.includes(role)) return { ok: false, error: "Pick a valid platform role." };
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: MISSING_KEY };
@@ -215,9 +661,25 @@ export async function setPlatformAdmin(formData: FormData): Promise<ActionResult
   const target = list?.users.find((u) => (u.email ?? "").toLowerCase() === email);
   if (!target) return { ok: false, error: "No user with that email." };
 
-  const { error } = await admin.from("profiles").update({ is_platform_admin: true }).eq("id", target.id);
+  const { error } = enabled
+    ? await admin.from("platform_admin_memberships").upsert(
+        { user_id: target.id, role, granted_by: context.userId },
+        { onConflict: "user_id,role" },
+      )
+    : await admin.from("platform_admin_memberships").delete().eq("user_id", target.id).eq("role", role);
   if (error) return { ok: false, error: error.message };
 
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: enabled ? "platform.role.granted" : "platform.role.revoked",
+    summary: `${enabled ? "Granted" : "Revoked"} ${role} role for ${email}`,
+    targetType: "platform_user",
+    targetId: target.id,
+    severity: role === "super_admin" ? "warning" : "info",
+    details: { role, enabled },
+  });
+
   revalidatePath("/platform");
+  revalidatePath("/settings");
   return { ok: true };
 }

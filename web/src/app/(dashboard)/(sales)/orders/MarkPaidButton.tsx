@@ -67,7 +67,7 @@ export function MarkPaidButton({
       <button
         type="button"
         onClick={open_}
-        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors font-label-md text-label-md shadow-sm"
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary text-on-primary hover:bg-primary/90 transition-colors font-label-md text-label-md shadow-xs"
       >
         <Icon name="paid" size={16} /> Mark Paid
       </button>
@@ -210,7 +210,7 @@ export function MarkPaidButton({
               <button
                 type="submit"
                 disabled={pending || !account || !partialValid || accounts.length === 0}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary/90 disabled:opacity-60 transition-colors shadow-xs"
               >
                 <Icon name={pending ? "hourglass_empty" : "paid"} size={16} />
                 {pending ? "Settling…" : `Pay ${fmt(payNow || 0)}`}

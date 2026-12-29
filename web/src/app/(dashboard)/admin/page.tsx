@@ -5,7 +5,7 @@ import { requireRole } from "@/lib/rbac";
 import { getMembers, getAuditLogs, type LogSeverity } from "@/lib/data";
 import { RoleSelect } from "../roles/RoleSelect";
 
-export const metadata = { title: "Administration — Inventory Pro" };
+export const metadata = { title: "Administration — SANTRACK" };
 
 const DOT: Record<LogSeverity, string> = {
   info: "bg-primary",
@@ -31,7 +31,7 @@ export default async function AdminPage() {
             Control access, assign roles, and monitor system activity.
           </p>
         </div>
-        <Link href="/roles" className="px-gutter py-sm bg-primary text-on-primary rounded-lg font-label-md text-label-md uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-sm shadow-sm">
+        <Link href="/roles" className="px-gutter py-sm bg-primary text-on-primary rounded-lg font-label-md text-label-md uppercase tracking-wider hover:bg-primary/90 transition-colors flex items-center gap-sm shadow-xs">
           <Icon name="manage_accounts" size={18} /> Manage Roles
         </Link>
       </div>
@@ -102,7 +102,7 @@ export default async function AdminPage() {
                 <div className="relative border-l border-outline-variant/30 ml-sm space-y-md pb-md">
                   {logs.map((item) => (
                     <div key={item.id} className="relative pl-md">
-                      <span className={`absolute -left-[5px] top-1 w-2.5 h-2.5 rounded-full ring-4 ring-surface ${DOT[item.severity]}`} />
+                      <span className={`absolute left-[-5px] top-1 w-2.5 h-2.5 rounded-full ring-4 ring-surface ${DOT[item.severity]}`} />
                       <p className="font-body-sm text-body-sm text-on-surface">
                         <strong className="font-semibold">{item.userName}</strong> — {item.action}
                       </p>

@@ -46,7 +46,7 @@ export function CustomReportBuilder({ datasets }: { datasets: Record<string, Dat
     <div className="grid grid-cols-1 lg:grid-cols-4 gap-lg">
       {/* Builder panel */}
       <div className="lg:col-span-1 space-y-md">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-sm">1 · Dataset</h3>
           <div className="space-y-1">
             {names.map((n) => (
@@ -62,19 +62,19 @@ export function CustomReportBuilder({ datasets }: { datasets: Record<string, Dat
           </div>
         </div>
 
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-sm">2 · Columns</h3>
           <div className="space-y-1">
             {ds.columns.map((c) => (
               <label key={c.key} className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-container-high cursor-pointer font-body-sm text-body-sm text-on-surface">
-                <input type="checkbox" checked={cols[`${active}.${c.key}`] ?? true} onChange={() => toggle(c.key)} className="rounded border-outline-variant text-primary focus:ring-primary" />
+                <input type="checkbox" checked={cols[`${active}.${c.key}`] ?? true} onChange={() => toggle(c.key)} className="rounded-sm border-outline-variant text-primary focus:ring-primary" />
                 {c.label}
               </label>
             ))}
           </div>
         </div>
 
-        <button onClick={exportCsv} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-sm">
+        <button onClick={exportCsv} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs">
           <Icon name="download" size={16} /> Export CSV
         </button>
         <button onClick={() => window.print()} className="w-full flex items-center justify-center gap-2 px-4 py-2.5 border border-outline-variant text-on-surface rounded-lg font-label-md text-label-md hover:bg-surface-container-high transition-colors">
@@ -83,7 +83,7 @@ export function CustomReportBuilder({ datasets }: { datasets: Record<string, Dat
       </div>
 
       {/* Preview */}
-      <div className="lg:col-span-3 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="lg:col-span-3 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex flex-col sm:flex-row sm:items-center gap-sm bg-surface-container-lowest">
           <div>
             <h3 className="font-headline-lg text-headline-lg text-on-surface">{ds.label} Report</h3>
@@ -91,7 +91,7 @@ export function CustomReportBuilder({ datasets }: { datasets: Record<string, Dat
           </div>
           <div className="relative sm:ml-auto">
             <Icon name="search" size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…" className="bg-surface-container-lowest border border-outline-variant rounded-lg pl-9 pr-3 py-2 font-body-sm text-body-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent" />
           </div>
         </div>
         <div className="overflow-auto max-h-[560px]">

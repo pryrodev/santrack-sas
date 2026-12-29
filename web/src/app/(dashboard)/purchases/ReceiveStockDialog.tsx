@@ -6,7 +6,7 @@ import { receiveStock } from "@/lib/purchases/actions";
 import type { Option, WarehouseOption } from "@/lib/data";
 
 const inputCls =
-  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
+  "w-full bg-surface-container-lowest border border-outline-variant rounded-lg px-md py-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-sm text-body-sm";
 
 export function ReceiveStockDialog({
   products,
@@ -45,7 +45,7 @@ export function ReceiveStockDialog({
           setDone(null);
           setOpen(true);
         }}
-        className="font-label-md text-label-md px-md py-sm rounded-lg bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-sm flex items-center gap-xs"
+        className="font-label-md text-label-md px-md py-sm rounded-lg bg-primary text-on-primary hover:bg-primary-container hover:text-on-primary-container transition-colors shadow-xs flex items-center gap-xs"
       >
         <Icon name="inventory" size={18} />
         Receive Stock
@@ -75,7 +75,7 @@ export function ReceiveStockDialog({
                   <button type="button" onClick={() => setDone(null)} className="px-lg py-sm rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-high font-label-md text-label-md">
                     Receive more
                   </button>
-                  <button type="button" onClick={() => setOpen(false)} className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 font-label-md text-label-md shadow-sm">
+                  <button type="button" onClick={() => setOpen(false)} className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 font-label-md text-label-md shadow-xs">
                     Done
                   </button>
                 </div>
@@ -135,7 +135,7 @@ export function ReceiveStockDialog({
                   <button type="button" onClick={() => setOpen(false)} className="px-lg py-sm rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">
                     Cancel
                   </button>
-                  <button type="submit" disabled={pending || disabled} className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60 transition-colors font-label-md text-label-md shadow-sm">
+                  <button type="submit" disabled={pending || disabled} className="px-lg py-sm rounded-lg bg-primary text-on-primary hover:bg-primary/90 disabled:opacity-60 transition-colors font-label-md text-label-md shadow-xs">
                     {pending ? "Receiving…" : "Receive Stock"}
                   </button>
                 </div>

@@ -4,7 +4,7 @@ import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getCustomers } from "@/lib/data";
 
-export const metadata = { title: "Loyalty & Rewards — Inventory Pro" };
+export const metadata = { title: "Loyalty & Rewards — SANTRACK" };
 
 const TIERS = [
   { name: "Member", sub: "Base Tier", subCls: "text-on-surface-variant", icon: "shield", iconCls: "text-outline", iconWrap: "bg-surface-container", topBar: "bg-outline-variant", min: 0, max: 499, perks: ["Standard Earn Rate", "Birthday Bonus (50pt)"] },

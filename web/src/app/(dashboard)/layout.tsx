@@ -1,6 +1,6 @@
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
-import { getPlatformContext } from "@/lib/admin/data";
+import { getPlatformContext, getPlatformRuntimeSettings } from "@/lib/admin/data";
 import { getActiveOrg } from "@/lib/org";
 import { getProfile } from "@/lib/data";
 import { signOut } from "@/lib/auth/actions";
@@ -10,21 +10,30 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [{ isPlatformAdmin }, org] = await Promise.all([
+  const [platformContext, org, runtimeSettings] = await Promise.all([
     getPlatformContext(),
     getActiveOrg(),
+    getPlatformRuntimeSettings(),
   ]);
+  const { isPlatformAdmin, isPlatformSuperAdmin, roles: platformRoles } = platformContext;
   const profile = org ? await getProfile(org.userId) : { fullName: null, avatarUrl: null };
 
   // A suspended company locks out its members — platform admins are exempt so
   // they can still reach the Platform Console to reactivate it.
-  if (org && !org.active && !isPlatformAdmin) {
+  if (org && !org.active && !isPlatformSuperAdmin) {
     return <SuspendedScreen name={org.orgName} />;
+  }
+  if (runtimeSettings.maintenanceMode && !isPlatformAdmin) {
+    return <MaintenanceScreen supportEmail={runtimeSettings.supportEmail} platformName={runtimeSettings.platformName} />;
   }
 
   return (
     <AppShell
       isPlatformAdmin={isPlatformAdmin}
+      platformRoles={platformRoles}
+      platformName={runtimeSettings.platformName}
+      workspaceName={org?.orgName ?? "Workspace"}
+      enabledModules={org?.enabledModules ?? null}
       userName={profile.fullName ?? org?.orgName ?? "You"}
       avatarUrl={profile.avatarUrl}
       role={org?.role}
@@ -34,10 +43,23 @@ export default async function DashboardLayout({
   );
 }
 
+function MaintenanceScreen({ supportEmail, platformName }: { supportEmail: string; platformName: string }) {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="w-full max-w-lg rounded-xl border bg-card p-8 text-center shadow-sm">
+        <Icon name="engineering" size={32} className="mx-auto mb-4 text-primary" />
+        <h1 className="text-2xl font-semibold">{platformName} is under maintenance</h1>
+        <p className="mt-3 text-muted-foreground">Workspace access will return when maintenance is complete.</p>
+        {supportEmail ? <a className="mt-5 inline-block text-primary underline" href={`mailto:${supportEmail}`}>Contact support</a> : null}
+      </div>
+    </main>
+  );
+}
+
 function SuspendedScreen({ name }: { name: string }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-md">
-      <div className="max-w-md w-full text-center bg-surface border border-outline-variant rounded-xl p-xl shadow-sm">
+      <div className="max-w-md w-full text-center bg-surface border border-outline-variant rounded-xl p-xl shadow-xs">
         <div className="w-16 h-16 rounded-full bg-error-container/30 text-error flex items-center justify-center mx-auto mb-lg">
           <Icon name="block" size={32} />
         </div>

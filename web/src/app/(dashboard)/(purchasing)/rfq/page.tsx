@@ -11,7 +11,7 @@ import {
 } from "@/lib/data";
 import { createRfq } from "@/lib/workflows/actions";
 
-export const metadata = { title: "Requests for Quote — Inventory Pro" };
+export const metadata = { title: "Requests for Quote — SANTRACK" };
 
 const STATUS_PILL: Record<PurchaseStatus, string> = {
   draft: "bg-surface-container-high text-on-surface-variant border border-outline-variant",
@@ -53,7 +53,7 @@ export default async function RfqPage() {
         <Kpi label="Suppliers" value={suppliers.length.toLocaleString()} icon="local_shipping" tone="neutral" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">Purchase Requests</h3>
         </div>
@@ -106,7 +106,7 @@ function NewRfqDialog({ products, suppliers }: { products: (Option & { sku: stri
       title="New Request for Quote"
       submitLabel="Create RFQ"
       action={createRfq}
-      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-sm"
+      triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
         <label className={labelCls}>Supplier</label>

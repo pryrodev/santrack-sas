@@ -7,7 +7,7 @@ import { getActiveAccounts } from "@/lib/accounts/data";
 import { getSalesOrderDetail, money } from "@/lib/data";
 import { MarkPaidButton } from "../MarkPaidButton";
 
-export const metadata = { title: "Order — Inventory Pro" };
+export const metadata = { title: "Order — SANTRACK" };
 
 const PAY_LABEL: Record<string, string> = { cash: "Cash", card: "Card", mobile: "Mobile", credit: "Credit", bank: "Bank" };
 
@@ -66,7 +66,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           {/* Left: items + payments */}
           <div className="lg:col-span-2 space-y-lg">
             {/* Items */}
-            <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
               <div className="p-md border-b border-outline-variant bg-surface-container-lowest">
                 <h3 className="font-headline-lg text-headline-lg text-on-surface">Items ({order.items.length})</h3>
               </div>
@@ -102,7 +102,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </div>
 
             {/* Payments */}
-            <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+            <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
               <div className="p-md border-b border-outline-variant bg-surface-container-lowest">
                 <h3 className="font-headline-lg text-headline-lg text-on-surface">Payment history</h3>
               </div>
@@ -136,7 +136,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           {/* Right: customer + summary */}
           <div className="space-y-lg">
             {/* Customer */}
-            <div className="bg-surface border border-outline-variant rounded-xl shadow-sm p-md">
+            <div className="bg-surface border border-outline-variant rounded-xl shadow-xs p-md">
               <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-sm">Customer</h3>
               {order.customer ? (
                 <div className="flex items-center gap-sm">
@@ -158,7 +158,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             </div>
 
             {/* Summary */}
-            <div className="bg-surface border border-outline-variant rounded-xl shadow-sm p-md space-y-sm">
+            <div className="bg-surface border border-outline-variant rounded-xl shadow-xs p-md space-y-sm">
               <h3 className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wide mb-xs">Summary</h3>
               <Row label="Subtotal" value={money(order.subtotal, currency)} />
               {order.discount > 0 && <Row label="Discount" value={`− ${money(order.discount, currency)}`} />}

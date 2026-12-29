@@ -29,11 +29,11 @@ export default async function WarehouseReportPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Stock Value by Warehouse</h3>
           <RankBars rows={[...w.warehouses].sort((a, b) => b.value - a.value).map((x) => ({ label: x.name, value: x.value, display: money(x.value, currency), sub: `${x.units} units${x.isPrimary ? " · primary" : ""}` }))} emptyText="No warehouses yet." />
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Movement Activity</h3>
           <div className="space-y-md">
             <MoveStat icon="login" label="Receiving" value={w.receiving} tone="text-primary" />
@@ -43,7 +43,7 @@ export default async function WarehouseReportPage() {
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Warehouse Performance</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[640px]">

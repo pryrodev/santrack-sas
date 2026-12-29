@@ -25,7 +25,7 @@ export default async function SupplierReportPage() {
         <Kpi label="Active" value={String(s.ranking.filter((r) => r.orders > 0).length)} icon="check_circle" tone="positive" sub="with orders" />
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Supplier Ranking</h3></div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-[640px]">

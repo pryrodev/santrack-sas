@@ -28,11 +28,11 @@ export default async function CustomerReportPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Customer Growth (new / month)</h3>
           <div className="h-[280px]"><TrendLine labels={c.growth.map((g) => g.label)} values={c.growth.map((g) => g.value)} label="New customers" /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest"><h3 className="font-headline-lg text-headline-lg text-on-surface">Top Customers by Value</h3></div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">

@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/rbac";
 import { getCategories, type CategoryRow } from "@/lib/data";
 import { createCategory, deleteCategory } from "@/lib/config/actions";
 
-export const metadata = { title: "Product Categories — Inventory Pro" };
+export const metadata = { title: "Product Categories — SANTRACK" };
 
 export default async function CategoriesPage() {
   await requireRole(["owner", "admin", "manager"]);
@@ -21,7 +21,7 @@ export default async function CategoriesPage() {
 
   return (
     <main className="p-md md:p-lg xl:p-xl">
-      <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+      <div className="max-w-container-max mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter">
         {/* Header */}
         <div className="lg:col-span-12 flex flex-col md:flex-row justify-between items-start md:items-center mb-md gap-4">
           <div>
@@ -50,7 +50,7 @@ export default async function CategoriesPage() {
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
               />
               <input
-                className="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-9 pr-4 py-1.5 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
+                className="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-9 pr-4 py-1.5 text-body-sm font-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                 placeholder="Search categories..."
                 type="text"
               />
@@ -90,7 +90,7 @@ export default async function CategoriesPage() {
                         <td className="py-3 px-4">
                           <div className={`flex items-center gap-3 ${c.parentId ? "pl-8" : ""}`}>
                             {!c.parentId && (
-                              <div className="w-8 h-8 rounded bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
+                              <div className="w-8 h-8 rounded-sm bg-primary-container/20 text-primary flex items-center justify-center shrink-0">
                                 <Icon name="category" size={18} />
                               </div>
                             )}

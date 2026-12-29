@@ -39,7 +39,7 @@ export default async function InventoryReportPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Stock Health</h3>
           <div className="h-[200px] relative mb-md">
             <Donut labels={["In stock", "Low", "Out"]} values={[inStock.length, low.length, out.length]} colors={["#0b7a52", "#e5a05a", "#c05c6d"]} />
@@ -55,12 +55,12 @@ export default async function InventoryReportPage() {
           </div>
         </div>
 
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Top Stock Value</h3>
           <RankBars rows={[...products].sort((a, b) => b.qty * b.price - a.qty * a.price).slice(0, 8).map((p) => ({ label: p.name, value: p.qty * p.price, display: money(p.qty * p.price, currency), sub: `${p.qty} units` }))} />
         </div>
 
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <div className="flex items-center gap-2 mb-md">
             <Icon name="hourglass_disabled" className="text-tertiary" />
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Dead Stock</h3>
@@ -81,7 +81,7 @@ export default async function InventoryReportPage() {
       </div>
 
       {/* Reorder table */}
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
         <div className="p-md border-b border-outline-variant bg-surface-container-lowest flex items-center gap-2">
           <Icon name="warning" className="text-error" />
           <h3 className="font-headline-lg text-headline-lg text-on-surface">Reorder Alerts</h3>

@@ -4,7 +4,7 @@ import { getAiSnapshot, sparklinePath, type AiSnapshot } from "@/lib/ai/insights
 import { money, compactMoney } from "@/lib/data";
 import { AssistantChat } from "./AssistantChat";
 
-export const metadata = { title: "AI Intelligence — Inventory Pro" };
+export const metadata = { title: "AI Intelligence — SANTRACK" };
 
 export default async function AiIntelligencePage() {
   const org = await getActiveOrg();
@@ -70,7 +70,7 @@ export default async function AiIntelligencePage() {
                   </linearGradient>
                 </defs>
               </svg>
-              <div className="absolute right-3 top-1 bg-surface border border-outline-variant shadow-sm rounded-lg p-2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute right-3 top-1 bg-surface border border-outline-variant shadow-xs rounded-lg p-2 flex flex-col items-center opacity-0 group-hover:opacity-100 transition-opacity">
                 <span className="font-label-md text-label-md text-on-surface">This week</span>
                 <span className="font-body-sm text-body-sm text-primary font-semibold">
                   {compactMoney(snapshot?.revenueTrend.at(-1) ?? 0, currency)}
@@ -80,7 +80,7 @@ export default async function AiIntelligencePage() {
           </div>
 
           {/* Dead stock risk — real */}
-          <div className="bg-surface rounded-xl border border-outline-variant shadow-sm p-md flex flex-col h-64">
+          <div className="bg-surface rounded-xl border border-outline-variant shadow-xs p-md flex flex-col h-64">
             <div className="flex justify-between items-start mb-md">
               <div>
                 <h3 className="font-headline-lg text-headline-lg text-on-surface flex items-center gap-xs">
@@ -120,7 +120,7 @@ export default async function AiIntelligencePage() {
         </div>
 
         {/* Smart reorder — real */}
-        <div className="bg-surface rounded-xl border border-outline-variant shadow-sm p-md flex flex-col flex-1 min-h-[250px]">
+        <div className="bg-surface rounded-xl border border-outline-variant shadow-xs p-md flex flex-col flex-1 min-h-[250px]">
           <div className="flex justify-between items-start mb-md">
             <div>
               <h3 className="font-headline-lg text-headline-lg text-on-surface flex items-center gap-xs">
@@ -192,9 +192,9 @@ export default async function AiIntelligencePage() {
 
         {/* Actionable banner — top reorder priority */}
         {topReorder ? (
-          <div className="bg-primary-container text-on-primary-container rounded-xl p-md shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-md">
+          <div className="bg-primary-container text-on-primary-container rounded-xl p-md shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-md">
             <div className="flex items-center gap-md">
-              <div className="w-10 h-10 bg-primary text-on-primary rounded-full flex items-center justify-center shrink-0 shadow-sm">
+              <div className="w-10 h-10 bg-primary text-on-primary rounded-full flex items-center justify-center shrink-0 shadow-xs">
                 <Icon name="auto_awesome" />
               </div>
               <div>
@@ -209,13 +209,13 @@ export default async function AiIntelligencePage() {
             </div>
             <a
               href="/purchases"
-              className="bg-surface text-primary px-6 py-3 rounded-lg font-label-md text-label-md font-bold shadow-sm hover:bg-surface-container-lowest transition-colors whitespace-nowrap text-center"
+              className="bg-surface text-primary px-6 py-3 rounded-lg font-label-md text-label-md font-bold shadow-xs hover:bg-surface-container-lowest transition-colors whitespace-nowrap text-center"
             >
               Receive Stock
             </a>
           </div>
         ) : (
-          <div className="bg-surface rounded-xl border border-outline-variant p-md shadow-sm flex items-center gap-md">
+          <div className="bg-surface rounded-xl border border-outline-variant p-md shadow-xs flex items-center gap-md">
             <div className="w-10 h-10 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0">
               <Icon name="check_circle" filled />
             </div>
@@ -249,7 +249,7 @@ function DeadStockRow({ sku, name, note }: { sku: string; name: string; note: st
   return (
     <div className="flex justify-between items-center p-sm rounded-lg bg-surface-container-low hover:bg-surface-container-high transition-colors">
       <div className="flex items-center gap-sm min-w-0">
-        <div className="w-8 h-8 rounded bg-error/10 flex items-center justify-center shrink-0">
+        <div className="w-8 h-8 rounded-sm bg-error/10 flex items-center justify-center shrink-0">
           <Icon name="inventory" className="text-error text-sm" size={16} />
         </div>
         <div className="min-w-0">

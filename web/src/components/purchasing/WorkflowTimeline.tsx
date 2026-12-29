@@ -30,7 +30,7 @@ export function WorkflowTimeline({ current, cancelled }: { current: number; canc
                 <span className={`font-label-md text-label-md whitespace-nowrap ${active ? "text-primary font-semibold" : "text-on-surface-variant"}`}>{s.label}</span>
               </div>
               {i < WORKFLOW_STEPS.length - 1 && (
-                <div className={`flex-1 h-0.5 mx-1 mb-5 rounded ${done ? "bg-primary" : "bg-outline-variant"}`} />
+                <div className={`flex-1 h-0.5 mx-1 mb-5 rounded-sm ${done ? "bg-primary" : "bg-outline-variant"}`} />
               )}
             </li>
           );

@@ -5,7 +5,7 @@ import { loadFinance } from "@/lib/finance/data";
 import { getAccountsWithBalance } from "@/lib/accounts/data";
 import { AccountsPanel } from "./AccountsPanel";
 
-export const metadata = { title: "Cash & Bank — Inventory Pro" };
+export const metadata = { title: "Cash & Bank — SANTRACK" };
 
 const CAN_MANAGE = ["owner", "admin", "manager", "accountant"];
 
@@ -46,7 +46,7 @@ export default async function CashBankPage() {
         </div>
 
         {/* Movements */}
-        <div className="lg:col-span-1 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden h-fit">
+        <div className="lg:col-span-1 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden h-fit">
           <div className="p-md border-b border-outline-variant bg-surface-container-lowest">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Movements</h3>
           </div>

@@ -5,7 +5,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getProductsWithStock, computeProductStats } from "@/lib/data";
 import { ProductsExplorer } from "./ProductsExplorer";
 
-export const metadata = { title: "Products — Inventory Pro" };
+export const metadata = { title: "Products — SANTRACK" };
 
 export default async function ProductsPage() {
   const org = await getActiveOrg();
@@ -15,7 +15,7 @@ export default async function ProductsPage() {
 
   return (
     <main className="flex-1 p-md md:p-lg lg:p-xl bg-surface-bright pb-32">
-      <div className="max-w-[1440px] mx-auto space-y-lg">
+      <div className="max-w-container-max mx-auto space-y-lg">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-md">
           <div>
@@ -28,20 +28,20 @@ export default async function ProductsPage() {
             </p>
           </div>
           <div className="flex items-center gap-md">
-            <button className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm">
+            <button className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-xs">
               <Icon name="download" size={18} />
               Export
             </button>
             <Link
               href="/products/import"
-              className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-sm"
+              className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-xs"
             >
               <Icon name="upload_file" size={18} />
               Import
             </Link>
             <Link
               href="/products/new"
-              className="flex items-center gap-sm px-md py-sm rounded-lg bg-[#10b981] text-white font-label-md text-label-md hover:bg-[#059669] transition-colors shadow-sm active:scale-95"
+              className="flex items-center gap-sm px-md py-sm rounded-lg bg-primary-container text-white font-label-md text-label-md hover:bg-[#059669] transition-colors shadow-xs active:scale-95"
             >
               <Icon name="add" size={18} />
               Add Product

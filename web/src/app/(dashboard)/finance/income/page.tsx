@@ -6,7 +6,7 @@ import { money, compactMoney } from "@/lib/data";
 import { loadFinance, incomeAnalytics } from "@/lib/finance/data";
 import { RecordTransactionDialog } from "@/components/finance/RecordTransactionDialog";
 
-export const metadata = { title: "Income — Inventory Pro" };
+export const metadata = { title: "Income — SANTRACK" };
 
 const COLORS = ["#0b7a52", "#1f6f8b", "#e5a05a", "#8a5cf6", "#c05c6d", "#cfd8d1"];
 
@@ -36,13 +36,13 @@ export default async function IncomePage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Income Trend</h3>
           <div className="h-[300px]">
             <TrendLine labels={a.months.map((m) => m.label)} values={a.months.map((m) => m.amount)} label="Income" />
           </div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Revenue Sources</h3>
           {a.sources.length === 0 ? (
             <p className="text-center text-on-surface-variant font-body-sm text-body-sm py-lg">No income yet.</p>
@@ -67,7 +67,7 @@ export default async function IncomePage() {
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
         <div className="p-md border-b border-outline-variant"><h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Income</h3></div>
         <div className="divide-y divide-outline-variant/60">
           {a.recent.length === 0 ? (

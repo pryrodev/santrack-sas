@@ -2,7 +2,7 @@ import { getActiveOrg } from "@/lib/org";
 import { loadFinance, payables } from "@/lib/finance/data";
 import { AgingView } from "@/components/finance/AgingTable";
 
-export const metadata = { title: "Payables — Inventory Pro" };
+export const metadata = { title: "Payables — SANTRACK" };
 
 export default async function PayablesPage() {
   const org = await getActiveOrg();

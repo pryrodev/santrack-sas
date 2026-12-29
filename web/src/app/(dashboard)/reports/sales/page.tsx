@@ -38,18 +38,18 @@ export default async function SalesReportPage() {
       </div>
 
       {/* Trend */}
-      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm mb-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs mb-lg">
         <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Sales (12 months)</h3>
         <div className="h-[300px]"><RevenueExpenseBars labels={s.byMonth.map((m) => m.label)} income={s.byMonth.map((m) => Math.round(m.value))} expense={s.byMonth.map(() => 0)} /></div>
       </div>
 
       {/* Breakdowns */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Sales by Product</h3>
           <RankBars rows={s.byProduct.map((p) => ({ label: p.name, value: p.revenue, display: money(p.revenue, currency), sub: `${p.qty} sold` }))} />
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Sales by Category</h3>
           {s.byCategory.length === 0 ? (
             <p className="text-center text-on-surface-variant font-body-sm text-body-sm py-lg">No sales yet.</p>
@@ -60,7 +60,7 @@ export default async function SalesReportPage() {
             </>
           )}
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">By Payment Method</h3>
           <ul className="space-y-3">
             {s.byPayment.map((m) => {

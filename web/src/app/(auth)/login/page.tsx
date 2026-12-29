@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { signIn } from "@/lib/auth/actions";
 
-export const metadata = { title: "Sign in — Inventory Pro" };
+export const metadata = { title: "Sign in — SANTRACK" };
 
 const HERO =
   "https://lh3.googleusercontent.com/aida-public/AB6AXuA6YhwloNfeFVCZHYfWz4v72M-6XIsgT4YucQEKMNPOb7DUkxULH5yj0pZvBJu-jkkKi-4G3xhXOuHB13DAr6iKI1EnZl2vatfn2AXL0UsK2CoHmxgYl0ynOw7BQmAemj9rvKOtjerITMRsbd-32wf_wsNyEztwwGsdfIiayc_qL9flo4P9tOKPr3D-g55d1yES-_UI_cISymud3JeWETzlrtpHYaLJDCi-_9Y2BhZKw1Rh-KS-8hfDAfQINQeSTw7_ZLJoKaWRKFY";
@@ -22,9 +22,9 @@ export default async function LoginPage({
             className="absolute inset-0 bg-cover bg-center"
             style={{ backgroundImage: `url('${HERO}')` }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/80 to-transparent flex flex-col justify-end p-xl z-10">
+          <div className="absolute inset-0 bg-linear-to-t from-inverse-surface/80 to-transparent flex flex-col justify-end p-xl z-10">
             <h1 className="font-display-lg text-display-lg text-on-primary mb-md">
-              Inventory Pro
+              SANTRACK
             </h1>
             <p className="font-body-md text-body-md text-surface-container-low max-w-md">
               Enterprise-grade inventory management and point-of-sale
@@ -35,10 +35,10 @@ export default async function LoginPage({
 
         {/* Form */}
         <div className="w-full lg:w-1/2 flex items-center justify-center p-md sm:p-xl glass-panel relative z-20">
-          <div className="w-full max-w-[420px] bg-surface rounded-xl shadow-sm border border-outline-variant p-xl">
+          <div className="w-full max-w-[420px] bg-surface rounded-xl shadow-xs border border-outline-variant p-xl">
             <div className="lg:hidden mb-lg text-center">
               <h1 className="font-headline-xl-mobile text-headline-xl-mobile text-primary">
-                Inventory Pro
+                SANTRACK
               </h1>
             </div>
 
@@ -81,7 +81,7 @@ export default async function LoginPage({
               <div className="flex items-center justify-between mt-sm">
                 <div className="flex items-center">
                   <input
-                    className="h-4 w-4 text-primary-container focus:ring-primary-container border-outline-variant rounded bg-surface"
+                    className="h-4 w-4 text-primary-container focus:ring-primary-container border-outline-variant rounded-sm bg-surface"
                     id="remember-me"
                     name="remember-me"
                     type="checkbox"
@@ -103,7 +103,7 @@ export default async function LoginPage({
 
               <div className="mt-lg">
                 <button
-                  className="w-full flex justify-center py-sm px-4 border border-transparent rounded-lg shadow-sm font-label-md text-label-md text-on-primary bg-primary-container hover:bg-primary focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors active:scale-[0.98]"
+                  className="w-full flex justify-center py-sm px-4 border border-transparent rounded-lg shadow-xs font-label-md text-label-md text-on-primary bg-primary-container hover:bg-primary focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors active:scale-[0.98]"
                   type="submit"
                 >
                   Sign in to Workspace
@@ -194,7 +194,7 @@ function Field({
           <Icon name={icon} size={20} />
         </span>
         <input
-          className="block w-full pl-[36px] pr-sm py-sm rounded-lg border-outline-variant bg-surface text-on-surface focus:border-primary-container focus:ring-primary-container font-body-sm text-body-sm shadow-sm transition-shadow hover:bg-surface-container-low"
+          className="block w-full pl-[36px] pr-sm py-sm rounded-lg border-outline-variant bg-surface text-on-surface focus:border-primary-container focus:ring-primary-container font-body-sm text-body-sm shadow-xs transition-shadow hover:bg-surface-container-low"
           id={id}
           name={id}
           placeholder={placeholder}
@@ -215,7 +215,7 @@ function SocialButton({
 }) {
   return (
     <button
-      className="w-full inline-flex justify-center py-sm px-4 border border-outline-variant rounded-lg shadow-sm bg-surface font-label-md text-label-md text-on-surface hover:bg-surface-container-low focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors active:scale-[0.98]"
+      className="w-full inline-flex justify-center py-sm px-4 border border-outline-variant rounded-lg shadow-xs bg-surface font-label-md text-label-md text-on-surface hover:bg-surface-container-low focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-primary-container transition-colors active:scale-[0.98]"
       type="button"
     >
       <span className="sr-only">Sign in with {label}</span>

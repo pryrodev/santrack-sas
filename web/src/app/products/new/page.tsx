@@ -3,7 +3,7 @@ import { getCategoryOptions, getBrandOptions, getWarehouseOptions } from "@/lib/
 import { createProduct } from "@/lib/products/actions";
 import { ProductForm } from "../ProductForm";
 
-export const metadata = { title: "Add New Product — Inventory Pro" };
+export const metadata = { title: "Add New Product — SANTRACK" };
 
 export default async function AddProductPage({
   searchParams,

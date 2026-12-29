@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateMemberRole } from "@/lib/members/actions";
 
-const ROLES = ["owner", "admin", "manager", "staff", "cashier", "accountant"] as const;
+const ROLES = ["owner", "manager", "staff", "cashier", "accountant"] as const;
 
 export function RoleSelect({
   userId,
@@ -36,7 +36,7 @@ export function RoleSelect({
 
   if (disabled) {
     return (
-      <span className="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-surface-container-highest text-on-surface-variant capitalize">
+      <span className="inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium bg-surface-container-highest text-on-surface-variant capitalize">
         {value}
       </span>
     );

@@ -5,7 +5,7 @@ import { Icon } from "@/components/Icon";
 import { updateProfile } from "@/lib/profile/actions";
 
 const inputCls =
-  "w-full px-md py-3 bg-surface-bright border border-outline-variant/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-sm font-body-md text-body-md text-on-surface";
+  "w-full px-md py-3 bg-surface-bright border border-outline-variant/80 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all shadow-xs font-body-md text-body-md text-on-surface";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -75,7 +75,7 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
         <div className="relative">
           {avatar ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatar} alt="Your avatar" className="w-24 h-24 rounded-full object-cover border-2 border-outline-variant shadow-sm" />
+            <img src={avatar} alt="Your avatar" className="w-24 h-24 rounded-full object-cover border-2 border-outline-variant shadow-xs" />
           ) : (
             <div className="w-24 h-24 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center text-3xl font-bold border-2 border-outline-variant">
               {initials(displayName)}
@@ -103,7 +103,7 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
       </div>
 
       <div className="mt-lg flex justify-end">
-        <button type="submit" disabled={pending} onClick={() => setSaved(false)} className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-sm disabled:opacity-60">
+        <button type="submit" disabled={pending} onClick={() => setSaved(false)} className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-xs disabled:opacity-60">
           {pending ? "Saving…" : "Save Profile"}
         </button>
       </div>

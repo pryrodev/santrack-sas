@@ -117,7 +117,7 @@ export function ProductsExplorer({
     <div className="flex flex-col lg:flex-row gap-lg">
       {/* Filters sidebar */}
       <aside className="w-full lg:w-64 shrink-0 space-y-md">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <div className="flex items-center justify-between mb-md">
             <h3 className="font-label-md text-label-md font-bold text-on-surface uppercase tracking-wide">Filters</h3>
             <button
@@ -161,7 +161,7 @@ export function ProductsExplorer({
                     <input
                       checked={statuses[key]}
                       onChange={(e) => { setStatuses((st) => ({ ...st, [key]: e.target.checked })); setPage(1); }}
-                      className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4"
+                      className="rounded-sm border-outline-variant text-primary focus:ring-primary w-4 h-4"
                       type="checkbox"
                     />
                     <span className="font-body-sm text-body-sm text-on-surface group-hover:text-primary transition-colors">{s}</span>
@@ -174,14 +174,14 @@ export function ProductsExplorer({
       </aside>
 
       {/* Data table */}
-      <div className="flex-1 bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+      <div className="flex-1 bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
         <div className="p-sm border-b border-outline-variant/50 bg-surface-container-low flex justify-between items-center">
           <div className="flex items-center relative glass-panel border border-outline-variant rounded-md w-72 h-8 px-sm transition-all focus-within:ring-1 focus-within:ring-primary focus-within:border-primary">
             <Icon name="search" size={16} className="text-outline mr-sm" />
             <input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="bg-transparent border-none outline-none w-full font-body-sm text-body-sm text-on-surface placeholder:text-outline-variant focus:ring-0 py-0"
+              className="bg-transparent border-none outline-hidden w-full font-body-sm text-body-sm text-on-surface placeholder:text-outline-variant focus:ring-0 py-0"
               placeholder="Search products, SKUs..."
               type="text"
             />
@@ -202,8 +202,8 @@ export function ProductsExplorer({
           <table className="w-full text-left border-collapse min-w-[800px]">
             <thead className="bg-surface-container-lowest sticky top-0 z-10 border-b border-outline-variant/50">
               <tr>
-                <th className="p-md font-label-md text-label-md text-on-surface-variant w-[40px]">
-                  <input className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4" type="checkbox" />
+                <th className="p-md font-label-md text-label-md text-on-surface-variant w-xl">
+                  <input className="rounded-sm border-outline-variant text-primary focus:ring-primary w-4 h-4" type="checkbox" />
                 </th>
                 <th className="p-md font-label-md text-label-md text-on-surface-variant">Product</th>
                 <th className="p-md font-label-md text-label-md text-on-surface-variant">Category</th>
@@ -211,7 +211,7 @@ export function ProductsExplorer({
                 <th className="p-md font-label-md text-label-md text-on-surface-variant text-right">Price</th>
                 <th className="p-md font-label-md text-label-md text-on-surface-variant w-48">Stock Level</th>
                 <th className="p-md font-label-md text-label-md text-on-surface-variant text-center">Status</th>
-                <th className="p-md w-[40px]" />
+                <th className="p-md w-xl" />
               </tr>
             </thead>
             <tbody className="divide-y divide-outline-variant/30 font-body-sm text-body-sm">
@@ -256,7 +256,7 @@ export function ProductsExplorer({
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={current <= 1}
-              className="p-xs rounded hover:bg-surface-container border border-transparent hover:border-outline-variant transition-colors disabled:opacity-50"
+              className="p-xs rounded-sm hover:bg-surface-container border border-transparent hover:border-outline-variant transition-colors disabled:opacity-50"
             >
               <Icon name="chevron_left" size={20} />
             </button>
@@ -264,7 +264,7 @@ export function ProductsExplorer({
             <button
               onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
               disabled={current >= pageCount}
-              className="p-xs rounded hover:bg-surface-container border border-transparent hover:border-outline-variant transition-colors disabled:opacity-50"
+              className="p-xs rounded-sm hover:bg-surface-container border border-transparent hover:border-outline-variant transition-colors disabled:opacity-50"
             >
               <Icon name="chevron_right" size={20} />
             </button>
@@ -310,11 +310,11 @@ function ProductTableRow({ product, currency }: { product: ProductRow; currency:
   return (
     <tr className={`hover:bg-surface-container-lowest transition-colors group ${meta.rowExtra}`}>
       <td className="p-md">
-        <input className="rounded border-outline-variant text-primary focus:ring-primary w-4 h-4" type="checkbox" />
+        <input className="rounded-sm border-outline-variant text-primary focus:ring-primary w-4 h-4" type="checkbox" />
       </td>
       <td className="p-md">
         <div className="flex items-center gap-md">
-          <div className={`w-10 h-10 rounded border border-outline-variant/50 overflow-hidden bg-surface-container-high flex-shrink-0 flex items-center justify-center ${meta.dim ? "opacity-50 grayscale" : ""}`}>
+          <div className={`w-10 h-10 rounded-sm border border-outline-variant/50 overflow-hidden bg-surface-container-high shrink-0 flex items-center justify-center ${meta.dim ? "opacity-50 grayscale" : ""}`}>
             {product.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img className="w-full h-full object-cover" src={product.imageUrl} alt={product.name} />

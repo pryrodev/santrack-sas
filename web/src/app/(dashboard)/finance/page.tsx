@@ -7,7 +7,7 @@ import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance, financeSummary } from "@/lib/finance/data";
 
-export const metadata = { title: "Finance Overview — Inventory Pro" };
+export const metadata = { title: "Finance Overview — SANTRACK" };
 
 export default async function FinanceOverviewPage() {
   const org = await getActiveOrg();
@@ -54,13 +54,13 @@ export default async function FinanceOverviewPage() {
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Revenue vs Expenses</h3>
           <div className="h-[300px]">
             <RevenueExpenseBars labels={s.months.map((m) => m.label)} income={s.months.map((m) => m.income)} expense={s.months.map((m) => m.expense)} />
           </div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Cash Flow</h3>
           <div className="h-[300px]">
             <TrendLine labels={s.cashFlow.map((m) => m.label)} values={s.cashFlow.map((m) => m.cumulative)} label="Cumulative cash" />
@@ -71,7 +71,7 @@ export default async function FinanceOverviewPage() {
       {/* Breakdown + recent + AI */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
         {/* Expense breakdown */}
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Expense Breakdown</h3>
           {s.expenseBreakdown.length === 0 ? (
             <p className="text-center text-on-surface-variant font-body-sm text-body-sm py-lg">No expenses yet.</p>
@@ -100,7 +100,7 @@ export default async function FinanceOverviewPage() {
         </div>
 
         {/* Recent transactions */}
-        <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden flex flex-col">
+        <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">
           <div className="p-md border-b border-outline-variant flex items-center justify-between">
             <h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Transactions</h3>
             <Link href="/finance/transactions" className="text-primary font-label-md text-label-md hover:underline">View all</Link>
@@ -128,7 +128,7 @@ export default async function FinanceOverviewPage() {
         </div>
 
         {/* AI insights */}
-        <div className="bg-gradient-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-sm flex flex-col">
+        <div className="bg-linear-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-xs flex flex-col">
           <div className="flex items-center gap-2 mb-md">
             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Icon name="auto_awesome" filled />

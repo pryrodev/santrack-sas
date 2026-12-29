@@ -4,7 +4,7 @@ export default function PurchasingLoading() {
       <div className="flex items-end justify-between mb-lg gap-md">
         <div>
           <div className="h-8 w-56 bg-surface-container-high rounded-lg" />
-          <div className="h-4 w-72 bg-surface-container-high rounded mt-sm" />
+          <div className="h-4 w-72 bg-surface-container-high rounded-sm mt-sm" />
         </div>
         <div className="hidden sm:flex gap-sm">
           <div className="h-9 w-40 bg-surface-container-high rounded-lg" />

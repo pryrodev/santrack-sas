@@ -6,7 +6,7 @@ import { money, compactMoney } from "@/lib/data";
 import { loadFinance, expenseAnalytics } from "@/lib/finance/data";
 import { RecordTransactionDialog } from "@/components/finance/RecordTransactionDialog";
 
-export const metadata = { title: "Expenses — Inventory Pro" };
+export const metadata = { title: "Expenses — SANTRACK" };
 
 const COLORS = ["#e5a05a", "#c05c6d", "#1f6f8b", "#8a5cf6", "#0b7a52", "#cfd8d1"];
 
@@ -44,13 +44,13 @@ export default async function ExpensesPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="lg:col-span-2 bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Monthly Expense Trend</h3>
           <div className="h-[300px]">
             <RevenueExpenseBars labels={a.months.map((m) => m.label)} income={zeros} expense={a.months.map((m) => m.amount)} />
           </div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">By Category</h3>
           {a.categories.length === 0 ? (
             <p className="text-center text-on-surface-variant font-body-sm text-body-sm py-lg">No expenses yet.</p>
@@ -75,7 +75,7 @@ export default async function ExpensesPage() {
         </div>
       </div>
 
-      <div className="bg-surface border border-outline-variant rounded-xl shadow-sm overflow-hidden mt-lg">
+      <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden mt-lg">
         <div className="p-md border-b border-outline-variant"><h3 className="font-headline-lg text-headline-lg text-on-surface">Recent Expenses</h3></div>
         <div className="divide-y divide-outline-variant/60">
           {a.recent.length === 0 ? (

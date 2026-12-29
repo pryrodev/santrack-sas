@@ -53,11 +53,11 @@ export default async function ExecutiveReportPage() {
 
       {/* Trends */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Revenue Trend</h3>
           <div className="h-[280px]"><TrendLine labels={months} values={revSeries} label="Revenue" /></div>
         </div>
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Profit Trend</h3>
           <div className="h-[280px]"><TrendLine labels={months} values={profitSeries} label="Profit" color="#1f6f8b" /></div>
         </div>
@@ -65,17 +65,17 @@ export default async function ExecutiveReportPage() {
 
       {/* Rev vs exp + top products + AI */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Revenue vs Expenses</h3>
           <div className="h-[240px]"><RevenueExpenseBars labels={months} income={fin.months.map((m) => Math.round(m.income))} expense={fin.months.map((m) => Math.round(m.expense))} /></div>
         </div>
 
-        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-sm">
+        <div className="bg-surface border border-outline-variant rounded-xl p-md shadow-xs">
           <h3 className="font-headline-lg text-headline-lg text-on-surface mb-md">Top Products by Value</h3>
           <RankBars rows={rep.topProducts.map((p) => ({ label: p.name, value: p.value, display: money(p.value, currency), sub: `${p.qty} in stock` }))} />
         </div>
 
-        <div className="bg-gradient-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-sm flex flex-col">
+        <div className="bg-linear-to-br from-primary-container/20 to-tertiary-container/10 border border-primary/20 rounded-xl p-md shadow-xs flex flex-col">
           <div className="flex items-center gap-2 mb-md">
             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center"><Icon name="auto_awesome" filled /></div>
             <h3 className="font-headline-lg text-headline-lg text-on-surface">AI Business Summary</h3>
