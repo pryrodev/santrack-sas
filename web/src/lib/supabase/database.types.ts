@@ -1232,6 +1232,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_inventory_operations: {
+        Args: { p_organization_id: string; p_operations: Json }
+        Returns: undefined
+      }
+      create_warehouse: {
+        Args: { p_organization_id: string; p_name: string; p_location?: string | null; p_is_primary?: boolean }
+        Returns: string
+      }
+      checkout_sale: {
+        Args: {
+          p_organization_id: string
+          p_items: Json
+          p_account_id?: string | null
+          p_customer_id?: string | null
+        }
+        Returns: { order_number: string; total: number; due: boolean }[]
+      }
       create_organization: {
         Args: { org_name: string; org_slug?: string }
         Returns: {
@@ -1247,9 +1264,44 @@ export type Database = {
           updated_at: string
         }
       }
+      delete_empty_warehouse: {
+        Args: { p_organization_id: string; p_warehouse_id: string }
+        Returns: undefined
+      }
       is_org_admin: { Args: { org: string }; Returns: boolean }
       is_org_member: { Args: { org: string }; Returns: boolean }
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      receive_purchase_stock: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_warehouse_id: string
+          p_quantity: number
+          p_unit_cost: number
+          p_supplier_id?: string | null
+        }
+        Returns: string
+      }
+      record_sales_return: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_warehouse_id: string
+          p_quantity: number
+          p_refund?: number
+          p_reason?: string
+        }
+        Returns: undefined
+      }
+      settle_sales_order: {
+        Args: {
+          p_organization_id: string
+          p_order_id: string
+          p_account_id: string
+          p_amount?: number | null
+        }
+        Returns: undefined
+      }
       org_role: {
         Args: { org: string }
         Returns: Database["public"]["Enums"]["user_role"]

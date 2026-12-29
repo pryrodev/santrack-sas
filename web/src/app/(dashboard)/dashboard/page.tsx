@@ -13,6 +13,7 @@ import {
   getDashboardMetrics,
   getTodaySales,
   getDashboardCharts,
+  getProductsWithStock,
   money,
   compactMoney,
   type ChartData,
@@ -27,12 +28,17 @@ const EMPTY_CHARTS: ChartData = {
 };
 
 export default async function DashboardPage() {
-  const platformContext = await getPlatformContext();
+  const [platformContext, org] = await Promise.all([getPlatformContext(), getActiveOrg()]);
   if (hasPlatformPermission(platformContext.roles, "overview.read")) redirect("/platform");
-  const org = await getActiveOrg();
-  const metrics = org
-    ? await getDashboardMetrics(org.orgId)
-    : {
+  const products = org ? getProductsWithStock(org.orgId) : Promise.resolve([]);
+  const [metrics, todaySales, charts] = org
+    ? await Promise.all([
+        getDashboardMetrics(org.orgId, products),
+        getTodaySales(org.orgId),
+        getDashboardCharts(org.orgId, products),
+      ])
+    : [
+        {
         productCount: 0,
         customerCount: 0,
         lowStockCount: 0,
@@ -40,9 +46,10 @@ export default async function DashboardPage() {
         netProfit: 0,
         lowStockItems: [],
         topProducts: [],
-      };
-  const todaySales = org ? await getTodaySales(org.orgId) : { total: 0, count: 0 };
-  const charts = org ? await getDashboardCharts(org.orgId) : EMPTY_CHARTS;
+        },
+        { total: 0, count: 0 },
+        EMPTY_CHARTS,
+      ];
   const currency = org?.currency ?? "USD";
   const today = new Date().toLocaleDateString("en-US", {
     month: "long",

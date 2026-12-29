@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 
 export type ImportRow = { item: string; godown: string; quantity: number; rate: number };
 export type ImportResult =
@@ -26,6 +26,7 @@ export async function importProducts(rows: ImportRow[]): Promise<ImportResult> {
   if (!(org.role === "owner" || org.role === "admin" || org.role === "manager")) {
     return { ok: false, error: "Only owners, admins and managers can import products." };
   }
+  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
   const clean = rows.filter((r) => r.item && r.item.trim());
   if (clean.length === 0) return { ok: false, error: "No valid product rows found." };
   if (clean.length > 5000) return { ok: false, error: "Too many rows (max 5000 per import)." };
@@ -107,7 +108,6 @@ export async function importProducts(rows: ImportRow[]): Promise<ImportResult> {
 
   // --- Batch insert inventory + opening movements ---------------------------
   const invRows: { organization_id: string; product_id: string; warehouse_id: string; quantity: number }[] = [];
-  const mvRows: { organization_id: string; product_id: string; warehouse_id: string; type: "receiving"; quantity: number; reference: string; user_id: string }[] = [];
   let unitsAdded = 0;
   fresh.forEach((a, i) => {
     const pid = insertedProducts[i]?.id;
@@ -115,12 +115,24 @@ export async function importProducts(rows: ImportRow[]): Promise<ImportResult> {
     for (const [wid, qty] of a.stock) {
       if (qty <= 0) continue;
       invRows.push({ organization_id: org.orgId, product_id: pid, warehouse_id: wid, quantity: qty });
-      mvRows.push({ organization_id: org.orgId, product_id: pid, warehouse_id: wid, type: "receiving", quantity: qty, reference: "Import", user_id: org.userId });
       unitsAdded += qty;
     }
   });
-  if (invRows.length > 0) await supabase.from("inventory_levels").insert(invRows);
-  if (mvRows.length > 0) await supabase.from("stock_movements").insert(mvRows);
+  for (let offset = 0; offset < invRows.length; offset += 1000) {
+    const batch = invRows.slice(offset, offset + 1000);
+    const { error } = await supabase.rpc("apply_inventory_operations", {
+      p_organization_id: org.orgId,
+      p_operations: batch.map((row) => ({
+        product_id: row.product_id,
+        warehouse_id: row.warehouse_id,
+        operation: "add",
+        movement_type: "receiving",
+        quantity: row.quantity,
+        reference: "Import",
+      })),
+    });
+    if (error) return { ok: false, error: `Opening stock import failed: ${error.message}` };
+  }
 
   revalidatePath("/products");
   revalidatePath("/dashboard");

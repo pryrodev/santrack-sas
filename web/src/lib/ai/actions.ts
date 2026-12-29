@@ -1,9 +1,10 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 import { getAiSnapshot, type AiSnapshot } from "./insights";
 import { money } from "@/lib/data";
+import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 
 export type AssistantResult =
   | { ok: true; answer: string; grounded: boolean }
@@ -31,6 +32,10 @@ function grounding(s: AiSnapshot): string {
 export async function askAssistant(question: string): Promise<AssistantResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, [...OPERATIONS_MANAGER_ROLES, "accountant"])) {
+    return { ok: false, error: "You don't have permission to use business intelligence." };
+  }
+  if (!hasWorkspaceModule(org, "ai_intelligence")) return { ok: false, error: "AI Intelligence is not enabled for this workspace." };
 
   const q = question.trim().slice(0, 500);
   if (!q) return { ok: false, error: "Ask a question about your inventory." };

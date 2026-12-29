@@ -2,37 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
 export async function createWarehouse(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
-
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage warehouses." };
+  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Location name is required." };
 
   const supabase = await createClient();
-
-  // If this is flagged primary, clear the flag on other warehouses first.
-  const makePrimary = formData.get("is_primary") === "on";
-  if (makePrimary) {
-    await supabase
-      .from("warehouses")
-      .update({ is_primary: false })
-      .eq("organization_id", org.orgId);
-  }
-
-  const { error } = await supabase.from("warehouses").insert({
-    organization_id: org.orgId,
-    name,
-    location: String(formData.get("location") ?? "").trim() || null,
-    is_primary: makePrimary,
+  const { error } = await supabase.rpc("create_warehouse", {
+    p_organization_id: org.orgId,
+    p_name: name,
+    p_location: String(formData.get("location") ?? "").trim() || null,
+    p_is_primary: formData.get("is_primary") === "on",
   });
-
   if (error) return { ok: false, error: error.message };
-
   revalidatePath("/locations");
   revalidatePath("/warehouse");
   revalidatePath("/workspace");
@@ -42,40 +32,15 @@ export async function createWarehouse(formData: FormData): Promise<ActionResult>
 export async function deleteWarehouse(id: string): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage warehouses." };
+  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
 
   const supabase = await createClient();
-
-  // Guard: refuse to delete a warehouse that still holds stock, so real
-  // inventory can never be wiped by accident. Only empty warehouses are removable.
-  const { data: levels } = await supabase
-    .from("inventory_levels")
-    .select("quantity")
-    .eq("organization_id", org.orgId)
-    .eq("warehouse_id", id);
-
-  const onHand = (levels ?? []).reduce((sum, l) => sum + (l.quantity ?? 0), 0);
-  if (onHand > 0) {
-    return {
-      ok: false,
-      error: `This warehouse still holds ${onHand} unit${onHand === 1 ? "" : "s"} of stock. Transfer or sell it first, then delete.`,
-    };
-  }
-
-  // Clean up any empty (zero-qty) inventory rows so the delete is unambiguous.
-  await supabase
-    .from("inventory_levels")
-    .delete()
-    .eq("organization_id", org.orgId)
-    .eq("warehouse_id", id);
-
-  const { error } = await supabase
-    .from("warehouses")
-    .delete()
-    .eq("organization_id", org.orgId)
-    .eq("id", id);
-
+  const { error } = await supabase.rpc("delete_empty_warehouse", {
+    p_organization_id: org.orgId,
+    p_warehouse_id: id,
+  });
   if (error) return { ok: false, error: error.message };
-
   revalidatePath("/locations");
   revalidatePath("/warehouse");
   revalidatePath("/workspace");

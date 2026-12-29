@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { FINANCE_MANAGER_ROLES, hasWorkspaceRole } from "@/lib/rbac";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -10,6 +11,10 @@ export type ActionResult = { ok: true } | { ok: false; error: string };
 export async function createTransaction(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, FINANCE_MANAGER_ROLES)) {
+    return { ok: false, error: "You don't have permission to manage finance records." };
+  }
+  if (!hasWorkspaceModule(org, "finance")) return { ok: false, error: "Finance is not enabled for this workspace." };
 
   const type = String(formData.get("type") ?? "");
   if (type !== "income" && type !== "expense") return { ok: false, error: "Choose income or expense." };

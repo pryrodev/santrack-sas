@@ -102,7 +102,7 @@ export function AppLauncher({
             <p className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-wider text-gray-500">
               {moreTitle}
             </p>
-            <div className="grid max-h-44 grid-cols-3 gap-1 overflow-y-auto">
+            <div className="grid grid-cols-3 gap-1">
               {more.map((item) =>
                 item.disabled ? (
                   <div

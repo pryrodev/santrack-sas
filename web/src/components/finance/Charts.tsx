@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Chart, { type ChartConfiguration, type ScriptableContext } from "chart.js/auto";
+import { Chart, type ChartConfiguration, type ScriptableContext } from "@/components/charts/chart-registry";
 
 const GRID = "rgba(120,138,128,0.15)";
 const TICK = "#7a887f";

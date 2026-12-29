@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useTable } from "@tanstack/react-table";
 import type { ColumnDef, PaginationState, SortingState } from "@tanstack/react-table";
 import { Building2, SearchX } from "lucide-react";
@@ -13,76 +13,47 @@ import { ErrorState } from "@/components/ErrorState";
 import { StatusBadge } from "@/components/StatusBadge";
 import { dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { Filters } from "@/components/reui/filters/filters";
 import { SharedDataTable } from "@/components/SharedDataTable";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCompanies } from "../api/getCompanies";
 import { platformCompanyKeys } from "../queryKeys";
 import type { CompanyRow } from "@/lib/admin/data";
-import { createFilterQuery, flattenFilterConditions } from "@/components/reui/filters/filters-query";
-import type { FilterField, FilterQuery } from "@/components/reui/filters/filters-types";
 import { CompanyDetailSheet } from "./CompanyDetailSheet";
-
-function matchesCondition(company: CompanyRow, condition: ReturnType<typeof flattenFilterConditions>[number]) {
-  const value = condition.field === "status"
-    ? (company.active ? "active" : "suspended")
-    : company.name.toLocaleLowerCase();
-  const first = String(condition.values[0] ?? "").toLocaleLowerCase();
-  const values = condition.values.map((item) => String(item).toLocaleLowerCase());
-  let matches: boolean;
-
-  switch (condition.operator) {
-    case "contains": matches = value.includes(first); break;
-    case "not_contains": matches = !value.includes(first); break;
-    case "starts_with": matches = value.startsWith(first); break;
-    case "ends_with": matches = value.endsWith(first); break;
-    case "is": matches = value === first; break;
-    case "is_not": matches = value !== first; break;
-    case "is_any_of": matches = values.includes(value); break;
-    case "is_none_of": matches = !values.includes(value); break;
-    case "empty": matches = value.length === 0; break;
-    case "not_empty": matches = value.length > 0; break;
-    default: matches = false;
-  }
-  return condition.negated ? !matches : matches;
-}
 
 export function PlatformCompanies({ userId, canChangeStatus }: { userId: string; canChangeStatus: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const selectedCompanyId = searchParams.get("companyId");
-  const companiesQuery = useQuery({
-    queryKey: platformCompanyKeys.list(userId),
-    queryFn: getCompanies,
-  });
-  const [filterQuery, setFilterQuery] = useState<FilterQuery>(() => createFilterQuery());
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<"all" | "active" | "suspended">("all");
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(searchInput), 250);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+  const sort = sorting[0];
+  const companiesQuery = useQuery({
+    queryKey: platformCompanyKeys.list(userId, { pagination, search, status, sorting }),
+    queryFn: () => getCompanies({
+      pageIndex: pagination.pageIndex,
+      pageSize: pagination.pageSize,
+      search,
+      status,
+      sort: sort?.id ?? "createdAt",
+      descending: sort?.desc ?? true,
+    }),
+    placeholderData: keepPreviousData,
+  });
 
-  const fields = useMemo<FilterField[]>(() => [
-    { id: "name", label: "Company", type: "text" },
-    {
-      id: "status",
-      label: "Status",
-      type: "select",
-      options: [
-        { value: "active", label: "Active" },
-        { value: "suspended", label: "Suspended" },
-      ],
-    },
-  ], []);
-
-  const companies = companiesQuery.data ?? [];
-  const filterConditions = flattenFilterConditions(filterQuery);
-  const filteredCompanies = useMemo(() => {
-    if (!filterConditions.length) return companies;
-    return companies.filter((company) => {
-      const results = filterConditions.map((condition) => matchesCondition(company, condition));
-      return filterQuery.combinator === "or" ? results.some(Boolean) : results.every(Boolean);
-    });
-  }, [companies, filterConditions, filterQuery.combinator]);
+  const companies = companiesQuery.data?.rows ?? [];
+  const totalCount = companiesQuery.data?.totalCount ?? 0;
+  const summary = companiesQuery.data?.summary ?? { total: 0, active: 0, totalUsers: 0 };
 
   const columns = useMemo<ColumnDef<DataGridFeatures, CompanyRow>[]>(() => [
     {
@@ -92,6 +63,7 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
     },
     {
       accessorKey: "owner",
+      enableSorting: false,
       header: ({ column }) => <DataGridColumnHeader column={column} title="Owner" />,
       meta: { skeleton: <Skeleton className="h-4 w-24" /> },
     },
@@ -113,6 +85,7 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
     },
     {
       accessorKey: "members",
+      enableSorting: false,
       header: ({ column }) => <DataGridColumnHeader column={column} title="Users" />,
       meta: {
         headerClassName: "text-end [&>div]:justify-end",
@@ -140,16 +113,16 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
 
   const table = useTable({
     features: dataGridFeatures,
-    data: filteredCompanies,
+    data: companies,
     columns,
     state: { sorting, pagination },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
+    rowCount: totalCount,
+    manualPagination: true,
+    manualSorting: true,
     getRowId: (company) => company.id,
   });
-
-  const totalMembers = companies.reduce((sum, company) => sum + company.members, 0);
-  const averageTeamSize = companies.length ? (totalMembers / companies.length).toFixed(1) : "0";
 
   if (companiesQuery.isError) {
     return (
@@ -161,8 +134,8 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
       />
     );
   }
-  const noCompanies = !companiesQuery.isPending && companies.length === 0;
-  const noMatches = !companiesQuery.isPending && companies.length > 0 && filteredCompanies.length === 0;
+  const noCompanies = !companiesQuery.isPending && summary.total === 0;
+  const noMatches = !companiesQuery.isPending && summary.total > 0 && totalCount === 0;
   const emptyMessage = noCompanies ? (
     <EmptyState
       icon={<Building2 />}
@@ -174,9 +147,9 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
   ) : noMatches ? (
     <EmptyState
       icon={<SearchX />}
-      message="No matching companies. Clear the filters to see all company workspaces."
+      message="No matching companies. Clear your search or status filter to see more workspaces."
       action={
-        <Button onClick={() => setFilterQuery(createFilterQuery())} variant="outline" size="sm">Clear filters</Button>
+        <Button onClick={() => { setSearchInput(""); setSearch(""); setStatus("all"); setPagination((current) => ({ ...current, pageIndex: 0 })); }} variant="outline" size="sm">Clear filters</Button>
       }
     />
   ) : null;
@@ -185,11 +158,11 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
     <>
       <StatCards
         orientation="horizontal"
-        isLoading={companiesQuery.isPending}
+        isLoading={companiesQuery.isPending || companiesQuery.isFetching}
         items={[
-          { id: "companies", label: "Companies", value: String(companies.length) },
-          { id: "users", label: "Total users", value: String(totalMembers) },
-          { id: "team-size", label: "Average team size", value: averageTeamSize },
+          { id: "companies", label: "Companies", value: String(summary.total) },
+          { id: "users", label: "Total users", value: String(summary.totalUsers) },
+          { id: "team-size", label: "Average team size", value: summary.total ? (summary.totalUsers / summary.total).toFixed(1) : "0" },
         ]}
       />
 
@@ -197,22 +170,39 @@ export function PlatformCompanies({ userId, canChangeStatus }: { userId: string;
         table={table}
         title="Companies"
         description="Search and manage workspaces across the platform."
-        recordCount={filteredCompanies.length}
-        isLoading={companiesQuery.isPending}
+        recordCount={totalCount}
+        isLoading={companiesQuery.isPending || companiesQuery.isFetching}
         emptyMessage={emptyMessage}
         minTableWidth="min-w-[860px]"
         toolbar={(
-          <Filters
-            fields={fields}
-            query={filterQuery}
-            onQueryChange={(next) => {
-              setFilterQuery(next);
-              setPagination((current) => ({ ...current, pageIndex: 0 }));
-            }}
-            size="sm"
-            variant="basic"
-            showClear
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              value={searchInput}
+              onChange={(event) => {
+                setSearchInput(event.target.value);
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+              placeholder="Search companies..."
+              aria-label="Search companies"
+              className="w-52"
+            />
+            <Select
+              value={status}
+              onValueChange={(value) => {
+                setStatus((value as "all" | "active" | "suspended") ?? "all");
+                setPagination((current) => ({ ...current, pageIndex: 0 }));
+              }}
+            >
+              <SelectTrigger aria-label="Filter companies by status" className="w-36">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All statuses</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="suspended">Suspended</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         )}
       />
       <CompanyDetailSheet

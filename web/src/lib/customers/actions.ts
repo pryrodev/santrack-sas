@@ -2,13 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 
 export type CustomerResult = { ok: true } | { ok: false; error: string };
 
 export async function createCustomer(formData: FormData): Promise<CustomerResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceModule(org, "customer_management")) return { ok: false, error: "Customer Management is not enabled for this workspace." };
 
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Customer name is required." };
@@ -40,6 +41,9 @@ export type QuickCustomerResult =
 export async function quickAddCustomer(name: string, phone?: string): Promise<QuickCustomerResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceModule(org, "customer_management") && !hasWorkspaceModule(org, "sales_management")) {
+    return { ok: false, error: "Customer Management is not enabled for this workspace." };
+  }
   const clean = name.trim();
   if (!clean) return { ok: false, error: "Customer name is required." };
 

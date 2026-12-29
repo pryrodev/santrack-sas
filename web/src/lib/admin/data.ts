@@ -76,39 +76,111 @@ export type CompanyRow = {
  * count. Platform-admin only Ã¢â‚¬â€ the caller (page) must gate on getPlatformContext.
  * Uses the service-role client to see across tenants.
  */
-export async function getCompanies(): Promise<CompanyRow[]> {
+export type CompanySummary = { total: number; active: number; totalUsers: number };
+export type CompanyPage = { rows: CompanyRow[]; totalCount: number; summary: CompanySummary };
+
+/** Overview counts only; avoid loading every company and profile for the dashboard. */
+export async function getCompanySummary(): Promise<CompanySummary> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.read")) return [];
+  if (!hasPlatformPermission(context.roles, "companies.read")) return { total: 0, active: 0, totalUsers: 0 };
 
   const admin = createAdminClient();
-  if (!admin) return [];
+  if (!admin) return { total: 0, active: 0, totalUsers: 0 };
 
-  const [orgsRes, membersRes, profilesRes] = await Promise.all([
-    admin.from("organizations").select("id, name, currency, created_at, is_active").order("created_at", { ascending: false }),
-    admin.from("organization_members").select("organization_id, user_id, role"),
-    admin.from("profiles").select("id, full_name"),
+  const [companies, activeCompanies, users] = await Promise.all([
+    admin.from("organizations").select("id", { count: "exact", head: true }),
+    admin.from("organizations").select("id", { count: "exact", head: true }).eq("is_active", true),
+    admin.from("organization_members").select("user_id", { count: "exact", head: true }),
   ]);
+  const queryError = companies.error ?? activeCompanies.error ?? users.error;
+  if (queryError) throw new Error("Could not load platform company counts.", { cause: queryError });
 
-  const queryError = orgsRes.error ?? membersRes.error ?? profilesRes.error;
-  if (queryError) throw new Error("Could not load platform companies.", { cause: queryError });
+  return {
+    total: companies.count ?? 0,
+    active: activeCompanies.count ?? 0,
+    totalUsers: users.count ?? 0,
+  };
+}
 
-  const orgs = (orgsRes.data ?? []) as { id: string; name: string; currency: string; created_at: string; is_active: boolean }[];
-  const members = (membersRes.data ?? []) as { organization_id: string; user_id: string; role: string }[];
-  const names = new Map((((profilesRes.data ?? []) as { id: string; full_name: string | null }[])).map((p) => [p.id, p.full_name ?? "Ã¢â‚¬â€"] as const));
+export async function getCompanyPage(input: {
+  pageIndex: number;
+  pageSize: number;
+  search: string;
+  status: "all" | "active" | "suspended";
+  sort: string;
+  descending: boolean;
+}): Promise<CompanyPage> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "companies.read")) {
+    return { rows: [], totalCount: 0, summary: { total: 0, active: 0, totalUsers: 0 } };
+  }
 
-  return orgs.map((o) => {
-    const mine = members.filter((m) => m.organization_id === o.id);
-    const owner = mine.find((m) => m.role === "owner");
-    return {
-      id: o.id,
-      name: o.name,
-      currency: o.currency,
-      createdAt: fmtDate(o.created_at),
-      members: mine.length,
-      owner: owner ? names.get(owner.user_id) ?? "Ã¢â‚¬â€" : "Ã¢â‚¬â€",
-      active: o.is_active,
-    };
-  });
+  const admin = createAdminClient();
+  if (!admin) throw new Error("Platform data access is not configured.");
+  const summaryPromise = getCompanySummary();
+  const requestedPageSize = Number.isFinite(input.pageSize) ? Math.floor(input.pageSize) : 10;
+  const requestedPageIndex = Number.isFinite(input.pageIndex) ? Math.floor(input.pageIndex) : 0;
+  const pageSize = Math.max(1, Math.min(100, requestedPageSize || 10));
+  const pageIndex = Math.max(0, requestedPageIndex);
+  const sortColumn = ({
+    name: "name",
+    currency: "currency",
+    createdAt: "created_at",
+    status: "is_active",
+  } as const)[input.sort as "name" | "currency" | "createdAt" | "status"] ?? "created_at";
+  const search = input.search.trim().slice(0, 120).replace(/[%_*]/g, "");
+
+  let query = admin
+    .from("organizations")
+    .select("id, name, currency, created_at, is_active", { count: "exact" });
+  if (input.status === "active") query = query.eq("is_active", true);
+  if (input.status === "suspended") query = query.eq("is_active", false);
+  if (search) query = query.ilike("name", `%${search}%`);
+
+  const [orgsRes, summary] = await Promise.all([
+    query.order(sortColumn, { ascending: !input.descending }).range(pageIndex * pageSize, pageIndex * pageSize + pageSize - 1),
+    summaryPromise,
+  ]);
+  if (orgsRes.error) throw new Error("Could not load platform companies.", { cause: orgsRes.error });
+
+  const orgs = orgsRes.data ?? [];
+  if (!orgs.length) return { rows: [], totalCount: orgsRes.count ?? 0, summary };
+  const orgIds = orgs.map((org) => org.id);
+  const membersRes = await admin
+    .from("organization_members")
+    .select("organization_id, user_id, role")
+    .in("organization_id", orgIds);
+  if (membersRes.error) throw new Error("Could not load company members.", { cause: membersRes.error });
+
+  const counts = new Map<string, number>();
+  const owners = new Map<string, string>();
+  for (const member of membersRes.data ?? []) {
+    counts.set(member.organization_id, (counts.get(member.organization_id) ?? 0) + 1);
+    if (member.role === "owner" && !owners.has(member.organization_id)) owners.set(member.organization_id, member.user_id);
+  }
+  const ownerIds = [...new Set(owners.values())];
+  const profilesRes = ownerIds.length
+    ? await admin.from("profiles").select("id, full_name").in("id", ownerIds)
+    : { data: [], error: null };
+  if (profilesRes.error) throw new Error("Could not load company owners.", { cause: profilesRes.error });
+  const ownerNames = new Map((profilesRes.data ?? []).map((profile) => [profile.id, profile.full_name ?? "—"] as const));
+
+  return {
+    rows: orgs.map((org) => {
+      const ownerId = owners.get(org.id);
+      return {
+        id: org.id,
+        name: org.name,
+        currency: org.currency,
+        createdAt: fmtDate(org.created_at),
+        members: counts.get(org.id) ?? 0,
+        owner: ownerId ? ownerNames.get(ownerId) ?? "—" : "—",
+        active: org.is_active,
+      };
+    }),
+    totalCount: orgsRes.count ?? 0,
+    summary,
+  };
 }
 
 export type CompanyDetail = {
@@ -289,7 +361,7 @@ export async function getPlatformSupportQueue(): Promise<PlatformSupportTicketRo
   if (!admin) return [];
   const { data: ticketRows, error } = await admin.from("platform_support_tickets")
     .select("*").order("updated_at", { ascending: false }).limit(200);
-  if (error) throw new Error("Could not load the platform support queue.", { cause: error });
+  if (error) throw new Error("Could not load the support queue.", { cause: error });
   const tickets = ticketRows ?? [];
   if (!tickets.length) return [];
   const organizationIds = [...new Set(tickets.map((ticket) => ticket.organization_id))];
@@ -505,14 +577,14 @@ export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRo
     .select("id, organization_id, user_id, action, severity, ip_address, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (eventsError) throw new Error("Could not load platform audit events.", { cause: eventsError });
+  if (eventsError) throw new Error("Could not load audit events.", { cause: eventsError });
 
   const { data: platformEventRows, error: platformEventsError } = await admin
     .from("platform_audit_logs")
     .select("id, actor_user_id, action, summary, target_type, target_id, severity, created_at")
     .order("created_at", { ascending: false })
     .limit(limit);
-  if (platformEventsError) throw new Error("Could not load platform audit events.", { cause: platformEventsError });
+  if (platformEventsError) throw new Error("Could not load audit events.", { cause: platformEventsError });
 
   const events = (eventRows ?? []) as {
     id: string;
@@ -550,7 +622,7 @@ export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRo
       : Promise.resolve({ data: [], error: null }),
   ]);
   const lookupError = organizations.error ?? profiles.error;
-  if (lookupError) throw new Error("Could not load platform audit details.", { cause: lookupError });
+  if (lookupError) throw new Error("Could not load audit details.", { cause: lookupError });
 
   const companyNames = new Map((organizations.data ?? []).map((row) => [row.id, row.name] as const));
   const userNames = new Map((profiles.data ?? []).map((row) => [row.id, row.full_name?.trim() || "User"] as const));
@@ -679,19 +751,36 @@ export async function getCompanyDetail(orgId: string): Promise<CompanyDetail | n
   if (relatedError) throw new Error("Could not load company platform details.", { cause: relatedError });
 
   const ownerIds = (ownerMembership.data ?? []).map((member) => member.user_id);
-  const owners = canReadUsers
-    ? await Promise.all(ownerIds.map(async (ownerId) => {
-        const [profileResult, userResult] = await Promise.all([
-          admin.from("profiles").select("full_name").eq("id", ownerId).maybeSingle(),
-          admin.auth.admin.getUserById(ownerId),
-        ]);
-        return {
-          userId: ownerId,
-          name: profileResult.data?.full_name?.trim() || "Company owner",
-          email: userResult.data.user?.email ?? "Email unavailable",
-        };
-      }))
-    : null;
+  let owners: CompanyDetail["owners"] = null;
+  if (canReadUsers) {
+    const [profilesResult, firstUsersResult] = await Promise.all([
+      ownerIds.length
+        ? admin.from("profiles").select("id, full_name").in("id", ownerIds)
+        : Promise.resolve({ data: [], error: null }),
+      admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
+    ]);
+    if (profilesResult.error) throw new Error("Could not load company owner profiles.", { cause: profilesResult.error });
+    if (firstUsersResult.error) throw new Error("Could not load company owner accounts.", { cause: firstUsersResult.error });
+
+    const wanted = new Set(ownerIds);
+    const usersById = new Map(firstUsersResult.data.users.map((user) => [user.id, user] as const));
+    let page = 2;
+    let pageUsers = firstUsersResult.data.users;
+    while (ownerIds.some((id) => !usersById.has(id)) && pageUsers.length === 1000) {
+      const result = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+      if (result.error) throw new Error("Could not load company owner accounts.", { cause: result.error });
+      pageUsers = result.data.users;
+      for (const user of pageUsers) if (wanted.has(user.id)) usersById.set(user.id, user);
+      page += 1;
+    }
+
+    const profilesById = new Map((profilesResult.data ?? []).map((profile) => [profile.id, profile.full_name] as const));
+    owners = ownerIds.map((userId) => ({
+      userId,
+      name: profilesById.get(userId)?.trim() || "Company owner",
+      email: usersById.get(userId)?.email ?? "Email unavailable",
+    }));
+  }
 
   let subscription: CompanyDetail["subscription"] = null;
   if (canReadBilling) {

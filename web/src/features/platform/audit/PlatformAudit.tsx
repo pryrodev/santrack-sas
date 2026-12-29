@@ -79,8 +79,8 @@ export function PlatformAudit({ events }: { events: PlatformAuditRow[] }) {
       ]} />
       <SharedDataTable
         table={table}
-        title="Platform audit trail"
-        description="Latest 100 platform actions and workspace security or data change events."
+        title="Audit trail"
+        description="Latest 100 actions and workspace security or data change events."
         recordCount={events.length}
         emptyMessage={emptyMessage}
         minTableWidth="min-w-[760px]"

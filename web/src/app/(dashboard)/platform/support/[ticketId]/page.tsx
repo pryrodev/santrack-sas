@@ -15,7 +15,7 @@ export default async function PlatformSupportTicketPage({ params }: { params: Pr
     return (
       <main className="mx-auto w-full max-w-5xl p-md md:p-lg">
         <div className="rounded-xl border bg-card p-8 text-center">
-          <h1 className="text-xl font-semibold">Platform support access required</h1>
+          <h1 className="text-xl font-semibold">Support access required</h1>
         </div>
       </main>
     );

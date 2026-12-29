@@ -6,7 +6,7 @@ import {
 } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Platform Support — SANTRACK" };
+export const metadata = { title: "Support — SANTRACK" };
 
 export default async function PlatformSupportPage() {
   const context = await getPlatformContext();
@@ -16,8 +16,8 @@ export default async function PlatformSupportPage() {
     return (
       <main className="mx-auto w-full max-w-5xl p-md md:p-lg">
         <div className="rounded-xl border bg-card p-8 text-center">
-          <h1 className="text-xl font-semibold">Platform support access required</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Ask a platform super admin to grant support access.</p>
+          <h1 className="text-xl font-semibold">Support access required</h1>
+          <p className="mt-2 text-sm text-muted-foreground">Ask a super admin to grant support access.</p>
         </div>
       </main>
     );
@@ -30,7 +30,7 @@ export default async function PlatformSupportPage() {
     <main className="mx-auto flex w-full max-w-container-max flex-col gap-5 p-md md:p-lg">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-headline-xl text-headline-xl text-on-surface">Platform support</h1>
+          <h1 className="font-headline-xl text-headline-xl text-on-surface">Support</h1>
           <p className="mt-1 text-sm text-muted-foreground">Record and track internal support cases for company workspaces.</p>
         </div>
         {canManage ? <CreateSupportTicketDialog companies={companies} /> : null}

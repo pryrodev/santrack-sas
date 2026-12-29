@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 import type { UserRole } from "@/lib/supabase/database.types";
 
 export type AccountResult = { ok: true } | { ok: false; error: string };
@@ -24,6 +24,9 @@ export async function createAccount(_prev: unknown, formData: FormData): Promise
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!MANAGE_ACCOUNTS.includes(org.role)) {
     return { ok: false, error: "You don't have permission to add accounts." };
+  }
+  if (!hasWorkspaceModule(org, "finance") && !hasWorkspaceModule(org, "sales_management")) {
+    return { ok: false, error: "Finance or Sales Management must be enabled to manage payment accounts." };
   }
 
   const name = String(formData.get("name") ?? "").trim();
@@ -55,6 +58,7 @@ export async function toggleAccount(id: string, active: boolean): Promise<Accoun
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!MANAGE_ACCOUNTS.includes(org.role)) return { ok: false, error: "You don't have permission." };
+  if (!hasWorkspaceModule(org, "finance") && !hasWorkspaceModule(org, "sales_management")) return { ok: false, error: "Finance or Sales Management must be enabled to manage payment accounts." };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -72,6 +76,7 @@ export async function deleteAccount(id: string): Promise<AccountResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!MANAGE_ACCOUNTS.includes(org.role)) return { ok: false, error: "You don't have permission." };
+  if (!hasWorkspaceModule(org, "finance") && !hasWorkspaceModule(org, "sales_management")) return { ok: false, error: "Finance or Sales Management must be enabled to manage payment accounts." };
 
   const supabase = await createClient();
   const { count } = await supabase

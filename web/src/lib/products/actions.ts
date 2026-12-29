@@ -3,8 +3,10 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
 import { getWarehouseOptions } from "@/lib/data";
+import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
+import type { Json } from "@/lib/supabase/database.types";
 
 function num(v: FormDataEntryValue | null): number {
   const n = parseFloat(String(v ?? ""));
@@ -28,6 +30,8 @@ function fail(msg: string): never {
 export async function createProduct(formData: FormData) {
   const org = await getActiveOrg();
   if (!org) redirect("/login");
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) fail("You don't have permission to manage products.");
+  if (!hasWorkspaceModule(org, "inventory_management")) fail("Inventory Management is not enabled for this workspace.");
 
   const name = String(formData.get("name") ?? "").trim();
   const sku = String(formData.get("sku") ?? "").trim();
@@ -74,25 +78,21 @@ export async function createProduct(formData: FormData) {
     .filter((r) => r.quantity > 0);
 
   if (invRows.length > 0) {
-    await supabase.from("inventory_levels").insert(
-      invRows.map((r) => ({
-        organization_id: org.orgId,
+    const { error: inventoryError } = await supabase.rpc("apply_inventory_operations", {
+      p_organization_id: org.orgId,
+      p_operations: invRows.map((r) => ({
         product_id: product.id,
         warehouse_id: r.warehouse_id,
-        quantity: r.quantity,
-      })),
-    );
-    await supabase.from("stock_movements").insert(
-      invRows.map((r) => ({
-        organization_id: org.orgId,
-        product_id: product.id,
-        warehouse_id: r.warehouse_id,
-        type: "receiving" as const,
+        operation: "add",
+        movement_type: "receiving",
         quantity: r.quantity,
         reference: "Opening stock",
-        user_id: org.userId,
       })),
-    );
+    });
+    if (inventoryError) {
+      await supabase.from("products").delete().eq("organization_id", org.orgId).eq("id", product.id);
+      fail(`Could not add opening stock: ${inventoryError.message}`);
+    }
   }
 
   revalidatePath("/products");
@@ -106,6 +106,8 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(productId: string, formData: FormData) {
   const org = await getActiveOrg();
   if (!org) redirect("/login");
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) fail("You don't have permission to manage products.");
+  if (!hasWorkspaceModule(org, "inventory_management")) fail("Inventory Management is not enabled for this workspace.");
 
   const name = String(formData.get("name") ?? "").trim();
   const sku = String(formData.get("sku") ?? "").trim();
@@ -140,42 +142,29 @@ export async function updateProduct(productId: string, formData: FormData) {
     );
   }
 
-  // Reconcile inventory to the entered quantities, logging adjustments for deltas.
+  // Reconcile all warehouse quantities with one atomic database call.
   const warehouses = await getWarehouseOptions(org.orgId);
-  const { data: existing } = await supabase
-    .from("inventory_levels")
-    .select("id, warehouse_id, quantity")
-    .eq("organization_id", org.orgId)
-    .eq("product_id", productId);
-  const levelByWh = new Map((existing ?? []).map((l) => [l.warehouse_id, l]));
-
+  const operations: Json[] = [];
   for (const w of warehouses) {
     const raw = formData.get(`qty_${w.id}`);
     if (raw === null) continue;
     const newQty = int(raw);
-    const current = levelByWh.get(w.id);
-    const oldQty = current?.quantity ?? 0;
-    if (newQty === oldQty) continue;
-
-    if (current) {
-      await supabase.from("inventory_levels").update({ quantity: newQty }).eq("id", current.id);
-    } else {
-      await supabase.from("inventory_levels").insert({
-        organization_id: org.orgId,
-        product_id: productId,
-        warehouse_id: w.id,
-        quantity: newQty,
-      });
-    }
-    await supabase.from("stock_movements").insert({
-      organization_id: org.orgId,
+    if (newQty < 0) redirect(`/products/${productId}/edit?error=${encodeURIComponent("Stock quantities cannot be negative.")}`);
+    operations.push({
       product_id: productId,
       warehouse_id: w.id,
-      type: "adjustment",
-      quantity: newQty - oldQty,
+      operation: "set",
+      movement_type: "adjustment",
+      quantity: newQty,
       reference: "Manual edit",
-      user_id: org.userId,
     });
+  }
+  if (operations.length) {
+    const { error: inventoryError } = await supabase.rpc("apply_inventory_operations", {
+      p_organization_id: org.orgId,
+      p_operations: operations,
+    });
+    if (inventoryError) redirect(`/products/${productId}/edit?error=${encodeURIComponent(inventoryError.message)}`);
   }
 
   revalidatePath("/products");
@@ -189,6 +178,8 @@ export async function updateProduct(productId: string, formData: FormData) {
 export async function deleteProduct(productId: string) {
   const org = await getActiveOrg();
   if (!org) redirect("/login");
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) fail("You don't have permission to manage products.");
+  if (!hasWorkspaceModule(org, "inventory_management")) fail("Inventory Management is not enabled for this workspace.");
   const supabase = await createClient();
   await supabase
     .from("products")

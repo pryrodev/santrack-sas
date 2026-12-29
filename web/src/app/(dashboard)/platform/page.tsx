@@ -3,7 +3,7 @@ import { Building2, Boxes, CircleDollarSign, LifeBuoy, ShieldCheck } from "lucid
 import { StatCards, type StatCardData } from "@/components/StatCards";
 import { EmptyState } from "@/components/EmptyState";
 import { StatusBadge } from "@/components/StatusBadge";
-import { getCompanies, getPlatformBillingData, getPlatformContext, getPlatformModuleData, getPlatformSupportQueue } from "@/lib/admin/data";
+import { getCompanySummary, getPlatformBillingData, getPlatformContext, getPlatformModuleData, getPlatformSupportQueue } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
 export const metadata = { title: "Platform Overview — SANTRACK" };
@@ -15,17 +15,16 @@ export default async function PlatformPage() {
   const canReadModules = hasPlatformPermission(context.roles, "modules.read");
   const canReadSupport = hasPlatformPermission(context.roles, "support.read");
   const [companies, billing, modules, tickets] = await Promise.all([
-    canReadCompanies ? getCompanies() : Promise.resolve([]),
+    canReadCompanies ? getCompanySummary() : Promise.resolve({ total: 0, active: 0, totalUsers: 0 }),
     canReadBilling ? getPlatformBillingData() : Promise.resolve({ plans: [], subscriptions: [] }),
     canReadModules ? getPlatformModuleData() : Promise.resolve({ modules: [], companies: [] }),
     canReadSupport ? getPlatformSupportQueue() : Promise.resolve([]),
   ]);
 
-  const activeCompanies = companies.filter((company) => company.active).length;
   const activeSubscriptions = billing.subscriptions.filter((sub) => ["active", "trialing"].includes(sub.status)).length;
   const openTickets = tickets.filter((ticket) => ticket.status !== "closed").length;
   const stats: StatCardData[] = [];
-  if (canReadCompanies) stats.push({ id: "companies", label: "Companies", value: companies.length.toLocaleString(), description: `${activeCompanies} active workspaces`, icon: <Building2 aria-hidden="true" className="size-5" /> });
+  if (canReadCompanies) stats.push({ id: "companies", label: "Companies", value: companies.total.toLocaleString(), description: `${companies.active} active workspaces · ${companies.totalUsers} users`, icon: <Building2 aria-hidden="true" className="size-5" /> });
   if (canReadBilling) stats.push({ id: "subscriptions", label: "Subscriptions", value: activeSubscriptions.toLocaleString(), description: `${billing.subscriptions.length} configured records`, icon: <CircleDollarSign aria-hidden="true" className="size-5" />, tone: "positive" });
   if (canReadModules) stats.push({ id: "modules", label: "Business modules", value: modules.modules.filter((module) => module.available).length.toLocaleString(), description: `Available across ${modules.companies.length} workspaces`, icon: <Boxes aria-hidden="true" className="size-5" /> });
   if (canReadSupport) stats.push({ id: "support", label: "Open support", value: openTickets.toLocaleString(), description: `${tickets.length} tickets in queue`, icon: <LifeBuoy aria-hidden="true" className="size-5" />, tone: openTickets ? "warning" : "positive" });

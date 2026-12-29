@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 
@@ -19,6 +20,8 @@ const MIGRATION_HINT =
 export async function createBundle(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage bundles." };
+  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
 
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Bundle name is required." };
@@ -57,6 +60,8 @@ export async function createBundle(formData: FormData): Promise<ActionResult> {
 export async function createShipment(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage shipments." };
+  if (!hasWorkspaceModule(org, "purchasing")) return { ok: false, error: "Purchasing is not enabled for this workspace." };
 
   const tracking = String(formData.get("tracking_number") ?? "").trim();
   if (!tracking) return { ok: false, error: "Tracking number is required." };
@@ -79,6 +84,7 @@ export async function createShipment(formData: FormData): Promise<ActionResult> 
 export async function logTimesheet(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceModule(org, "workforce")) return { ok: false, error: "Workforce is not enabled for this workspace." };
 
   const hours = parseFloat(String(formData.get("hours") ?? "0"));
   if (!Number.isFinite(hours) || hours <= 0) return { ok: false, error: "Enter valid hours." };

@@ -97,11 +97,14 @@ export type DashboardMetrics = {
 };
 
 /** Aggregate metrics for the executive dashboard, derived from live org data. */
-export async function getDashboardMetrics(orgId: string): Promise<DashboardMetrics> {
+export async function getDashboardMetrics(
+  orgId: string,
+  productsPromise?: Promise<ProductRow[]>,
+): Promise<DashboardMetrics> {
   const supabase = await createClient();
 
   const [products, customersRes, txnRes] = await Promise.all([
-    getProductsWithStock(orgId),
+    productsPromise ?? getProductsWithStock(orgId),
     supabase
       .from("customers")
       .select("id", { count: "exact", head: true })
@@ -1071,7 +1074,10 @@ export type ChartData = {
 
 const DONUT_COLORS = ["#006c49", "#0058be", "#ffb95f", "#8a5cf6", "#dde4dd"];
 
-export async function getDashboardCharts(orgId: string): Promise<ChartData> {
+export async function getDashboardCharts(
+  orgId: string,
+  productsPromise?: Promise<ProductRow[]>,
+): Promise<ChartData> {
   const supabase = await createClient();
 
   // Last 7 days revenue, bucketed by day.
@@ -1079,13 +1085,13 @@ export async function getDashboardCharts(orgId: string): Promise<ChartData> {
   start.setHours(0, 0, 0, 0);
   start.setDate(start.getDate() - 6);
 
-  const [ordersRes, products] = await Promise.all([
+  const [ordersRes, productsData] = await Promise.all([
     supabase
       .from("sales_orders")
       .select("total, status, created_at")
       .eq("organization_id", orgId)
       .gte("created_at", start.toISOString()),
-    getProductsWithStock(orgId),
+    productsPromise ?? getProductsWithStock(orgId),
   ]);
 
   const days: { key: string; label: string }[] = [];
@@ -1107,7 +1113,7 @@ export async function getDashboardCharts(orgId: string): Promise<ChartData> {
   // Inventory units by category (top 4 + Other).
   const byCat = new Map<string, number>();
   let totalUnits = 0;
-  for (const p of products) {
+  for (const p of productsData) {
     totalUnits += p.qty;
     const cat = p.category && p.category !== "—" ? p.category : "Uncategorized";
     byCat.set(cat, (byCat.get(cat) ?? 0) + p.qty);

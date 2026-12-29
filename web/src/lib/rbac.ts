@@ -13,6 +13,18 @@ export const PAYMENT_SETTLER_ROLES: UserRole[] = [
   "accountant",
   "cashier",
 ];
+
+/** Roles allowed to manage shared catalog, inventory, and purchasing data. */
+export const OPERATIONS_MANAGER_ROLES: UserRole[] = ["owner", "admin", "manager"];
+
+/** Roles allowed to manage finance records and reports. */
+export const FINANCE_MANAGER_ROLES: UserRole[] = ["owner", "admin", "accountant"];
+
+/** Keep mutation authorization independent from route and sidebar visibility. */
+export function hasWorkspaceRole(role: UserRole, allowed: readonly UserRole[]): boolean {
+  return allowed.includes(role);
+}
+
 export function canSettlePayments(role: UserRole): boolean {
   return PAYMENT_SETTLER_ROLES.includes(role);
 }

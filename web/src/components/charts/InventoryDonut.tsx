@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Chart from "chart.js/auto";
+import { Chart } from "@/components/charts/chart-registry";
 
 /** Doughnut chart bound to live inventory units per category. */
 export function InventoryDonut({

@@ -38,7 +38,7 @@ async function recordPlatformAudit(
     severity: event.severity ?? "info",
     details: event.details ?? {},
   });
-  if (error) console.error("Could not record platform audit event.", { action: event.action, error: error.message });
+  if (error) console.error("Could not record audit event.", { action: event.action, error: error.message });
 }
 
 // ---------------------------------------------------------------------------
@@ -47,6 +47,7 @@ async function recordPlatformAudit(
 export async function createOrgUser(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
+  if (!org.active) return { ok: false, error: "This workspace is suspended. Contact SANTRACK support." };
   if (!(org.role === "owner" || org.role === "admin")) {
     return { ok: false, error: "Only owners and admins can create users." };
   }
@@ -660,6 +661,14 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
   const { data: list } = await admin.auth.admin.listUsers();
   const target = list?.users.find((u) => (u.email ?? "").toLowerCase() === email);
   if (!target) return { ok: false, error: "No user with that email." };
+
+  if (!enabled && role === "super_admin") {
+    const { error: legacyFlagError } = await admin
+      .from("profiles")
+      .update({ is_platform_admin: false })
+      .eq("id", target.id);
+    if (legacyFlagError) return { ok: false, error: legacyFlagError.message };
+  }
 
   const { error } = enabled
     ? await admin.from("platform_admin_memberships").upsert(

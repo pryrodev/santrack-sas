@@ -16,14 +16,15 @@ export default async function RegisterPage({
   const { error } = await searchParams;
   const platformSettings = await getPlatformRuntimeSettings();
   return (
-    <div className="bg-background min-h-screen flex text-on-surface antialiased overflow-hidden">
-      <div className="flex w-full min-h-screen">
+    <div className="flex min-h-screen bg-background text-on-surface antialiased">
+      <div className="grid min-h-screen w-full lg:grid-cols-2">
         {/* Hero */}
-        <div className="hidden lg:flex lg:w-1/2 relative bg-surface-container overflow-hidden">
+        <div className="relative hidden min-w-0 overflow-hidden bg-surface-container lg:flex">
           <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url('${HERO}')` }} />
-          <div className="absolute inset-0 bg-linear-to-t from-inverse-surface/80 to-transparent flex flex-col justify-end p-xl z-10">
-            <h1 className="font-display-lg text-display-lg text-on-primary mb-md">{platformSettings.platformName}</h1>
-            <p className="font-body-md text-body-md text-surface-container-low max-w-md">
+          <div className="absolute inset-0 z-10 bg-linear-to-t from-inverse-surface/80 to-transparent" />
+          <div className="absolute inset-x-10 bottom-10 z-20 max-w-xl">
+            <h1 className="mb-md font-display-lg text-display-lg text-on-primary">{platformSettings.platformName}</h1>
+            <p className="font-body-md text-body-md text-surface-container-low">
               Spin up an isolated, multi-tenant workspace for your business in seconds.
               Your data stays yours.
             </p>
@@ -31,7 +32,7 @@ export default async function RegisterPage({
         </div>
 
         {/* Form */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-md sm:p-xl glass-panel relative z-20">
+        <div className="relative z-20 flex min-w-0 items-center justify-center p-md glass-panel sm:p-xl">
           <div className="w-full max-w-[420px] bg-surface rounded-xl shadow-xs border border-outline-variant p-xl">
             <div className="lg:hidden mb-lg text-center">
               <h1 className="font-headline-xl-mobile text-headline-xl-mobile text-primary">{platformSettings.platformName}</h1>

@@ -66,7 +66,17 @@
   --spacing-container-max: 1440px;
 
   --container-container-max: 1440px;
+  --container-xs: 20rem;
+  --container-sm: 24rem;
   --container-md: 28rem;
+  --container-lg: 32rem;
+  --container-xl: 36rem;
+  --container-2xl: 42rem;
+  --container-3xl: 48rem;
+  --container-4xl: 56rem;
+  --container-5xl: 64rem;
+  --container-6xl: 72rem;
+  --container-7xl: 80rem;
 
   --font-body-sm: Inter, system-ui, sans-serif;
   --font-headline-lg: Inter, system-ui, sans-serif;
@@ -294,4 +304,28 @@ body {
   --color-warning-foreground: var(--warning-foreground);
   --color-invert: var(--invert);
   --color-invert-foreground: var(--invert-foreground);
+}
+
+/*
+  Tailwind v4 resolves `max-w-{xs,sm,md,lg,xl}` from `--spacing-*` before
+  `--container-*`. Because this project defines custom `--spacing-xs..xl`
+  tokens (4px–40px), override those five utilities so dialogs, hero text, and
+  cards get proper container widths while keeping `p-*`/`gap-*`/`m-*` intact.
+*/
+@layer utilities {
+  .max-w-xs {
+    max-width: var(--container-xs);
+  }
+  .max-w-sm {
+    max-width: var(--container-sm);
+  }
+  .max-w-md {
+    max-width: var(--container-md);
+  }
+  .max-w-lg {
+    max-width: var(--container-lg);
+  }
+  .max-w-xl {
+    max-width: var(--container-xl);
+  }
 }

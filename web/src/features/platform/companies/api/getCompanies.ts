@@ -1,7 +1,22 @@
-import type { CompanyRow } from "@/lib/admin/data";
+import type { CompanyPage } from "@/lib/admin/data";
 
-export async function getCompanies(): Promise<CompanyRow[]> {
-  const response = await fetch("/api/platform/companies", {
+export async function getCompanies(input: {
+  pageIndex: number;
+  pageSize: number;
+  search: string;
+  status: "all" | "active" | "suspended";
+  sort: string;
+  descending: boolean;
+}): Promise<CompanyPage> {
+  const params = new URLSearchParams({
+    page: String(input.pageIndex),
+    size: String(input.pageSize),
+    search: input.search,
+    status: input.status,
+    sort: input.sort,
+    desc: String(input.descending),
+  });
+  const response = await fetch(`/api/platform/companies?${params}`, {
     credentials: "same-origin",
     cache: "no-store",
   });
@@ -11,5 +26,5 @@ export async function getCompanies(): Promise<CompanyRow[]> {
       status: response.status,
     });
   }
-  return response.json() as Promise<CompanyRow[]>;
+  return response.json() as Promise<CompanyPage>;
 }
