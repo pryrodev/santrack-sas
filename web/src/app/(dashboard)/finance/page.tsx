@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine, Donut } from "@/components/finance/Charts";
 import { RecordTransactionDialog } from "@/components/finance/RecordTransactionDialog";
 import { getActiveOrg } from "@/lib/org";
@@ -24,6 +24,14 @@ export default async function FinanceOverviewPage() {
   const lastNet = trend[trend.length - 1]?.net ?? 0;
   const prevNet = trend[trend.length - 2]?.net ?? 0;
   const cashUp = lastNet >= prevNet;
+  const statCards: StatCardData[] = [
+    { id: "total-revenue", label: "Total Revenue", value: compactMoney(s.revenue, currency), icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "total-expenses", label: "Total Expenses", value: compactMoney(s.expenses, currency), icon: <Icon name="receipt_long" size={18} />, tone: "warning" },
+    { id: "net-profit", label: "Net Profit", value: compactMoney(s.netProfit, currency), description: `${margin}% margin`, icon: <Icon name="account_balance_wallet" size={18} />, tone: s.netProfit >= 0 ? "positive" : "negative" },
+    { id: "cash-balance", label: "Cash Balance", value: compactMoney(s.cashBalance, currency), icon: <Icon name="savings" size={18} />, tone: "neutral", trend: { direction: cashUp ? "up" : "down", label: "this month", tone: cashUp ? "positive" : "negative" } },
+    { id: "receivables", label: "Receivables", value: compactMoney(s.receivables, currency), description: "owed to you", icon: <Icon name="call_received" size={18} />, tone: s.receivables > 0 ? "warning" : "neutral" },
+    { id: "payables", label: "Payables", value: compactMoney(s.payables, currency), description: "you owe", icon: <Icon name="call_made" size={18} />, tone: s.payables > 0 ? "negative" : "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -42,14 +50,8 @@ export default async function FinanceOverviewPage() {
         </div>
       </div>
 
-      {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-md mb-lg">
-        <Kpi label="Total Revenue" value={compactMoney(s.revenue, currency)} icon="payments" tone="positive" />
-        <Kpi label="Total Expenses" value={compactMoney(s.expenses, currency)} icon="receipt_long" tone="warning" />
-        <Kpi label="Net Profit" value={compactMoney(s.netProfit, currency)} icon="account_balance_wallet" tone={s.netProfit >= 0 ? "positive" : "negative"} sub={`${margin}% margin`} />
-        <Kpi label="Cash Balance" value={compactMoney(s.cashBalance, currency)} icon="savings" tone="neutral" trend={{ dir: cashUp ? "up" : "down", label: "this month" }} />
-        <Kpi label="Receivables" value={compactMoney(s.receivables, currency)} icon="call_received" tone={s.receivables > 0 ? "warning" : "neutral"} sub="owed to you" />
-        <Kpi label="Payables" value={compactMoney(s.payables, currency)} icon="call_made" tone={s.payables > 0 ? "negative" : "neutral"} sub="you owe" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Charts */}

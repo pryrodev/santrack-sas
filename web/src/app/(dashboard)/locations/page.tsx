@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { DeleteButton } from "@/components/DeleteButton";
 import { getActiveOrg } from "@/lib/org";
@@ -13,133 +15,118 @@ export default async function LocationsPage() {
   const org = await getActiveOrg();
   const locations = org ? await getWarehousesWithStats(org.orgId) : [];
   const currency = org?.currency ?? "USD";
-  const totalValue = locations.reduce((s, l) => s + l.value, 0);
-
-  // Sales-efficiency style ranking by stock value.
-  const maxValue = Math.max(1, ...locations.map((l) => l.value));
-  const ranked = [...locations].sort((a, b) => b.value - a.value).slice(0, 4);
+  const totalValue = locations.reduce((sum, location) => sum + location.value, 0);
+  const totalUnits = locations.reduce((sum, location) => sum + location.items, 0);
+  const statCards: StatCardData[] = [
+    { id: "locations", label: "Locations", value: locations.length.toLocaleString(), icon: <Icon name="warehouse" size={18} />, tone: "neutral" },
+    { id: "total-units", label: "Units on Hand", value: totalUnits.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "stock-value", label: "Stock Value", value: compactMoney(totalValue, currency), icon: <Icon name="savings" size={18} />, tone: "positive" },
+  ];
 
   return (
-    <div className="p-4 md:p-lg lg:p-xl max-w-container-max mx-auto space-y-xl pb-24">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h2 className="font-headline-xl-mobile md:font-headline-xl text-headline-xl-mobile md:text-headline-xl text-on-surface">
-            Locations
-          </h2>
-          <p className="font-body-sm text-body-sm text-on-surface-variant mt-1">
-            Your warehouses and stocking locations.
-          </p>
-        </div>
-        <NewLocationDialog />
-      </div>
+    <main className="flex-1 p-md pb-xl md:p-lg">
+      <div className="mx-auto flex w-full max-w-container-max flex-col gap-lg">
+        <header className="flex flex-col gap-md sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="mb-xs flex items-center gap-sm text-label-md text-on-surface-variant">
+              <Icon name="warehouse" size={16} />
+              <span>Inventory</span>
+            </div>
+            <h1 className="font-headline-xl text-headline-xl text-on-surface">Locations</h1>
+            <p className="mt-xs max-w-2xl font-body-md text-body-md text-on-surface-variant">
+              Manage warehouses and see how stock is distributed across your business.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-sm">
+            <Link href="/warehouse" className="inline-flex items-center justify-center gap-sm rounded-lg border border-outline-variant px-md py-sm font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container">
+              <Icon name="warehouse" size={18} /> Warehouse overview
+            </Link>
+            <NewLocationDialog />
+          </div>
+        </header>
 
-      {/* Bento */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg">
-        {/* Summary */}
-        <div className="lg:col-span-8 bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg flex flex-col justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-3 h-3 rounded-full bg-primary animate-pulse" />
-            <span className="font-label-md text-label-md text-on-surface font-semibold">
-              {locations.length} active location{locations.length === 1 ? "" : "s"}
-            </span>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-md mt-lg">
-            <Stat label="Locations" value={String(locations.length)} />
-            <Stat label="Total Units" value={locations.reduce((s, l) => s + l.items, 0).toLocaleString()} />
-            <Stat label="Stock Value" value={compactMoney(totalValue, currency)} />
-          </div>
-        </div>
+        <StatCards items={statCards} orientation="horizontal" />
 
-        {/* Value ranking */}
-        <div className="lg:col-span-4 bg-surface-container-lowest rounded-xl border border-outline-variant/30 p-lg flex flex-col">
-          <h3 className="font-headline-lg text-headline-lg text-on-surface text-base md:text-lg mb-4">
-            Stock Value by Location
-          </h3>
-          <div className="flex-1 flex flex-col justify-end gap-3 pt-4">
-            {ranked.length === 0 ? (
-              <p className="font-body-sm text-body-sm text-on-surface-variant">No locations yet.</p>
-            ) : (
-              ranked.map((l) => (
-                <div key={l.id} className="flex items-end gap-3 group">
-                  <div className="w-20 font-label-md text-label-md text-on-surface-variant text-right truncate">{l.name}</div>
-                  <div className="flex-1 h-8 bg-surface-container rounded-r-sm overflow-hidden relative">
-                    <div className="absolute top-0 left-0 h-full bg-primary/80 group-hover:bg-primary transition-colors" style={{ width: `${Math.max(4, (l.value / maxValue) * 100)}%` }} />
-                  </div>
-                  <div className="w-20 font-label-md text-label-md text-on-surface font-semibold text-right">{compactMoney(l.value, currency)}</div>
-                </div>
-              ))
-            )}
+        <section aria-labelledby="locations-heading">
+          <div className="mb-md">
+            <h2 id="locations-heading" className="font-headline-lg text-headline-lg text-on-surface">Your locations</h2>
+            <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">
+              {locations.length} location{locations.length === 1 ? "" : "s"} in this workspace
+            </p>
           </div>
-        </div>
-      </div>
 
-      {/* Location cards */}
-      <div>
-        <div className="flex justify-between items-center mb-6">
-          <h3 className="font-headline-lg text-headline-lg text-on-surface text-lg">All Locations</h3>
-        </div>
-        {locations.length === 0 ? (
-          <div className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-xl text-center text-on-surface-variant font-body-sm text-body-sm">
-            {org ? "No locations yet. Add your first warehouse." : "Sign in to view locations."}
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {locations.map((l) => (
-              <div key={l.id} className="bg-surface-container-lowest border border-outline-variant/30 rounded-xl p-5 hover:shadow-md transition-shadow group relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-primary/5 rounded-bl-full -mr-16 -mt-16 transition-transform group-hover:scale-110" />
-                <div className="flex justify-between items-start mb-4 relative z-10">
-                  <div>
-                    <h4 className="font-headline-lg text-headline-lg text-base font-semibold text-on-surface">{l.name}</h4>
-                    <p className="font-body-sm text-body-sm text-on-surface-variant">{l.location ?? "—"}</p>
-                  </div>
-                  <div className="flex items-center gap-1 relative z-10">
-                    <span className={`px-2 py-1 text-[10px] uppercase font-bold tracking-wider rounded-md border ${l.isPrimary ? "bg-surface-container text-primary border-primary/20" : "bg-surface-container-high text-on-surface-variant border-outline-variant"}`}>
-                      {l.isPrimary ? "Primary" : "Active"}
-                    </span>
-                    {l.items === 0 ? (
-                      <DeleteButton
-                        id={l.id}
-                        action={deleteWarehouse}
-                        confirmLabel={`Delete empty location "${l.name}"? This cannot be undone.`}
-                        title="Delete this empty location"
-                        size={16}
-                      />
-                    ) : (
-                      <span
-                        className="text-outline-variant p-1"
-                        title={`Holds ${l.items} units — move or sell its stock before deleting.`}
-                      >
-                        <Icon name="lock" size={16} />
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4 mb-5 relative z-10">
-                  <div>
-                    <p className="font-label-md text-label-md text-on-surface-variant text-[10px] mb-1 uppercase">Units On Hand</p>
-                    <p className="font-headline-lg text-headline-lg text-lg text-on-surface">{l.items.toLocaleString()}</p>
-                  </div>
-                  <div>
-                    <p className="font-label-md text-label-md text-on-surface-variant text-[10px] mb-1 uppercase">Stock Value</p>
-                    <p className="font-headline-lg text-headline-lg text-lg text-on-surface">{money(l.value, currency)}</p>
-                  </div>
-                </div>
-                <div className="pt-4 border-t border-outline-variant/20 relative z-10">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="font-label-md text-label-md text-on-surface-variant">Utilization</span>
-                    <span className="font-label-md text-label-md text-on-surface">{l.capacity}%</span>
-                  </div>
-                  <div className="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-                    <div className="h-full bg-primary rounded-full" style={{ width: `${l.capacity}%` }} />
-                  </div>
-                </div>
+          {locations.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-outline-variant bg-surface-container-lowest px-lg py-xl text-center">
+              <div className="mx-auto mb-md flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <Icon name="warehouse" size={24} />
               </div>
-            ))}
-          </div>
-        )}
+              <h3 className="font-headline-lg text-headline-lg text-on-surface">
+                {org ? "No locations yet" : "Sign in to view locations"}
+              </h3>
+              <p className="mx-auto mt-xs max-w-md font-body-sm text-body-sm text-on-surface-variant">
+                {org ? "Add a warehouse to start organizing inventory by location." : "Your workspace locations will appear here."}
+              </p>
+              {org && <div className="mt-md flex justify-center"><NewLocationDialog /></div>}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-md md:grid-cols-2 xl:grid-cols-3">
+              {locations.map((location) => (
+                <article key={location.id} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-md shadow-xs transition-shadow hover:shadow-md">
+                  <div className="flex items-start gap-md">
+                    <div className={`flex size-11 shrink-0 items-center justify-center rounded-xl ${location.isPrimary ? "bg-primary/10 text-primary" : "bg-surface-container text-on-surface-variant"}`}>
+                      <Icon name={location.isPrimary ? "apartment" : "warehouse"} size={22} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-sm">
+                        <div className="min-w-0">
+                          <h3 className="truncate font-headline-lg text-headline-lg text-on-surface">{location.name}</h3>
+                          <p className="mt-1 flex items-center gap-1.5 text-sm text-on-surface-variant">
+                            <Icon name="location_on" size={15} />
+                            <span className="truncate">{location.location || "No address added"}</span>
+                          </p>
+                        </div>
+                        {location.items === 0 ? (
+                          <DeleteButton
+                            id={location.id}
+                            action={deleteWarehouse}
+                            confirmLabel={`Delete empty location "${location.name}"? This cannot be undone.`}
+                            title="Delete this empty location"
+                            size={16}
+                          />
+                        ) : (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-surface-container px-2.5 py-1 text-xs font-medium text-on-surface-variant" title={`Move or sell its ${location.items} units before deleting.`}>
+                            <Icon name="lock" size={13} /> Stock held
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-md flex items-center justify-between border-y border-outline-variant/60 py-sm">
+                    <span className="text-sm text-on-surface-variant">{location.isPrimary ? "Primary location" : "Active location"}</span>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${location.isPrimary ? "bg-primary/10 text-primary" : "bg-surface-container text-on-surface-variant"}`}>
+                      <span className={`size-1.5 rounded-full ${location.isPrimary ? "bg-primary" : "bg-outline"}`} />
+                      {location.isPrimary ? "Primary" : "Active"}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-md pt-md">
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Units on hand</p>
+                      <p className="mt-1 font-headline-lg text-headline-lg tabular-nums text-on-surface">{location.items.toLocaleString()}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Stock value</p>
+                      <p className="mt-1 font-headline-lg text-headline-lg tabular-nums text-on-surface">{money(location.value, currency)}</p>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -150,7 +137,7 @@ function NewLocationDialog() {
       title="New Location"
       submitLabel="Add Location"
       action={createWarehouse}
-      triggerClassName="bg-primary hover:opacity-90 text-on-primary rounded-lg py-2 px-4 flex items-center gap-2 transition-colors shadow-xs font-label-md text-label-md"
+      triggerClassName="inline-flex items-center justify-center gap-sm rounded-lg bg-primary px-md py-sm font-label-md text-label-md text-on-primary shadow-xs transition-opacity hover:opacity-90"
     >
       <div>
         <label className={labelCls}>Name *</label>
@@ -160,19 +147,10 @@ function NewLocationDialog() {
         <label className={labelCls}>Location / Address</label>
         <input name="location" className={fieldCls} placeholder="City, Country" type="text" />
       </div>
-      <label className="flex items-center gap-2 font-body-sm text-body-sm text-on-surface cursor-pointer">
+      <label className="flex cursor-pointer items-center gap-2 font-body-sm text-body-sm text-on-surface">
         <input name="is_primary" type="checkbox" className="rounded-sm border-outline-variant text-primary focus:ring-primary" />
         Set as primary location
       </label>
     </CrudDialog>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="bg-surface-container rounded-lg p-md border border-outline-variant/40">
-      <p className="font-label-md text-label-md text-on-surface-variant mb-xs">{label}</p>
-      <p className="font-headline-lg text-headline-lg text-on-surface">{value}</p>
-    </div>
   );
 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine, Donut } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
@@ -21,6 +21,16 @@ export default async function SalesOverviewPage() {
   const o = await getSalesOverview(org.orgId);
   const k = o.kpis;
   const a = o.analytics;
+  const statCards: StatCardData[] = [
+    { id: "total-revenue", label: "Total Revenue", value: compactMoney(k.revenue, currency), description: `${k.orders} orders`, icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "today-sales", label: "Today's Sales", value: money(k.todayTotal, currency), description: `${k.todayCount} order(s)`, icon: <Icon name="today" size={18} />, tone: "neutral" },
+    { id: "avg-order-value", label: "Avg Order Value", value: money(k.avgOrder, currency), icon: <Icon name="shopping_bag" size={18} />, tone: "neutral" },
+    { id: "collected", label: "Collected", value: compactMoney(k.collected, currency), icon: <Icon name="paid" size={18} />, tone: "positive" },
+    { id: "amount-due", label: "Amount Due", value: money(k.dueTotal, currency), description: `${k.dueCount} unpaid`, icon: <Icon name="account_balance_wallet" size={18} />, tone: k.dueTotal ? "warning" : "positive" },
+    { id: "discounts", label: "Discounts Given", value: money(k.discounts, currency), icon: <Icon name="percent" size={18} />, tone: "neutral" },
+    { id: "refunds", label: "Refunds", value: money(k.returnsValue, currency), description: `${k.returnsCount} refunded`, icon: <Icon name="keyboard_return" size={18} />, tone: k.returnsValue ? "negative" : "neutral" },
+    { id: "this-month", label: "This Month", value: compactMoney(a.month, currency), icon: <Icon name="calendar_month" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -43,16 +53,8 @@ export default async function SalesOverviewPage() {
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Revenue" value={compactMoney(k.revenue, currency)} icon="payments" tone="positive" sub={`${k.orders} orders`} />
-        <Kpi label="Today's Sales" value={money(k.todayTotal, currency)} icon="today" tone="neutral" sub={`${k.todayCount} order(s)`} />
-        <Kpi label="Avg Order Value" value={money(k.avgOrder, currency)} icon="shopping_bag" tone="neutral" />
-        <Kpi label="Collected" value={compactMoney(k.collected, currency)} icon="paid" tone="positive" />
-        <Kpi label="Amount Due" value={money(k.dueTotal, currency)} icon="account_balance_wallet" tone={k.dueTotal ? "warning" : "positive"} sub={`${k.dueCount} unpaid`} />
-        <Kpi label="Discounts Given" value={money(k.discounts, currency)} icon="percent" tone="neutral" />
-        <Kpi label="Refunds" value={money(k.returnsValue, currency)} icon="keyboard_return" tone={k.returnsValue ? "negative" : "neutral"} sub={`${k.returnsCount} refunded`} />
-        <Kpi label="This Month" value={compactMoney(a.month, currency)} icon="calendar_month" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Charts */}

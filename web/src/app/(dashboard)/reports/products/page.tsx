@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { getProductAnalytics } from "@/lib/reports/data";
@@ -15,6 +15,12 @@ export default async function ProductReportPage() {
   const totalRevenue = p.all.reduce((s, r) => s + r.revenue, 0);
   const totalProfit = p.all.reduce((s, r) => s + r.profit, 0);
   const unitsSold = p.all.reduce((s, r) => s + r.units, 0);
+  const statCards: StatCardData[] = [
+    { id: "products-sold", label: "Products Sold", value: p.all.length.toLocaleString(), icon: <Icon name="category" size={18} />, tone: "neutral" },
+    { id: "units-sold", label: "Units Sold", value: unitsSold.toLocaleString(), icon: <Icon name="shopping_bag" size={18} />, tone: "neutral" },
+    { id: "revenue", label: "Revenue", value: compactMoney(totalRevenue, currency), icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "gross-profit", label: "Gross Profit", value: compactMoney(totalProfit, currency), icon: <Icon name="trending_up" size={18} />, tone: "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -23,11 +29,8 @@ export default async function ProductReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Best sellers, most profitable and slow-moving products.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Products Sold" value={String(p.all.length)} icon="category" tone="neutral" />
-        <Kpi label="Units Sold" value={unitsSold.toLocaleString()} icon="shopping_bag" tone="neutral" />
-        <Kpi label="Revenue" value={compactMoney(totalRevenue, currency)} icon="payments" tone="positive" />
-        <Kpi label="Gross Profit" value={compactMoney(totalProfit, currency)} icon="trending_up" tone="positive" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">

@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { getActiveOrg } from "@/lib/org";
 import { getTimesheets, type TimesheetStatus } from "@/lib/features/data";
@@ -19,6 +20,29 @@ export default async function TimesheetsPage() {
   const totalHours = rows.reduce((s, r) => s + r.hours, 0);
   const mine = rows.filter((r) => r.isSelf);
   const myHours = mine.reduce((s, r) => s + r.hours, 0);
+  const statCards: StatCardData[] = [
+    {
+      id: "entries",
+      label: "Entries",
+      value: rows.length.toLocaleString(),
+      icon: <Icon name="list_alt" size={18} />,
+      tone: "neutral",
+    },
+    {
+      id: "total-hours",
+      label: "Total Hours",
+      value: totalHours.toFixed(1),
+      icon: <Icon name="schedule" size={18} />,
+      tone: "neutral",
+    },
+    {
+      id: "my-hours",
+      label: "My Hours",
+      value: myHours.toFixed(1),
+      icon: <Icon name="person" size={18} />,
+      tone: "neutral",
+    },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -32,10 +56,8 @@ export default async function TimesheetsPage() {
         <LogHoursDialog />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-md mb-lg">
-        <Kpi label="Entries" value={String(rows.length)} icon="list_alt" tone="neutral" />
-        <Kpi label="Total Hours" value={totalHours.toFixed(1)} icon="schedule" tone="neutral" />
-        <Kpi label="My Hours" value={myHours.toFixed(1)} icon="person" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">

@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -12,6 +12,13 @@ export default async function WarehouseReportPage() {
   const currency = org?.currency ?? "USD";
   if (!org) return <div className="p-xl text-center text-on-surface-variant">Sign in to view warehouse reports.</div>;
   const w = await getWarehouseAnalytics(org.orgId);
+  const statCards: StatCardData[] = [
+    { id: "warehouses", label: "Warehouses", value: w.warehouses.length.toLocaleString(), icon: <Icon name="warehouse" size={18} />, tone: "neutral" },
+    { id: "total-units", label: "Total Units", value: w.totalUnits.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "stock-value", label: "Stock Value", value: compactMoney(w.totalValue, currency), icon: <Icon name="savings" size={18} />, tone: "positive" },
+    { id: "receiving", label: "Receiving", value: w.receiving.toLocaleString(), description: "movements", icon: <Icon name="login" size={18} />, tone: "positive" },
+    { id: "dispatch", label: "Dispatch", value: w.dispatch.toLocaleString(), description: "movements", icon: <Icon name="logout" size={18} />, tone: "warning" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -20,12 +27,8 @@ export default async function WarehouseReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Stock distribution and movement activity across facilities.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-md mb-lg">
-        <Kpi label="Warehouses" value={String(w.warehouses.length)} icon="warehouse" tone="neutral" />
-        <Kpi label="Total Units" value={w.totalUnits.toLocaleString()} icon="inventory_2" tone="neutral" />
-        <Kpi label="Stock Value" value={compactMoney(w.totalValue, currency)} icon="savings" tone="positive" />
-        <Kpi label="Receiving" value={String(w.receiving)} icon="login" tone="positive" sub="movements" />
-        <Kpi label="Dispatch" value={String(w.dispatch)} icon="logout" tone="warning" sub="movements" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">

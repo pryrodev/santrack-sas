@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine, Donut } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { ReceiveStockDialog } from "./ReceiveStockDialog";
@@ -22,6 +22,16 @@ export default async function PurchasingOverviewPage() {
     getSupplierOptions(org.orgId),
   ]);
   const k = o.kpis;
+  const statCards: StatCardData[] = [
+    { id: "total-purchase-orders", label: "Total Purchase Orders", value: k.totalOrders.toLocaleString(), icon: <Icon name="receipt_long" size={18} />, tone: "neutral" },
+    { id: "pending-orders", label: "Pending Orders", value: k.pending.toLocaleString(), icon: <Icon name="pending" size={18} />, tone: k.pending ? "warning" : "positive" },
+    { id: "approved-ordered", label: "Approved / Ordered", value: k.approved.toLocaleString(), icon: <Icon name="verified" size={18} />, tone: "positive" },
+    { id: "goods-received-today", label: "Goods Received Today", value: k.receivedToday.toLocaleString(), description: "units", icon: <Icon name="inventory" size={18} />, tone: "positive" },
+    { id: "active-suppliers", label: "Active Suppliers", value: k.activeSuppliers.toLocaleString(), icon: <Icon name="storefront" size={18} />, tone: "neutral" },
+    { id: "outstanding-bills", label: "Outstanding Bills", value: compactMoney(k.outstandingValue, currency), icon: <Icon name="account_balance_wallet" size={18} />, tone: k.outstandingValue ? "negative" : "positive" },
+    { id: "total-purchase-value", label: "Total Purchase Value", value: compactMoney(k.totalValue, currency), icon: <Icon name="payments" size={18} />, tone: "neutral" },
+    { id: "average-order-value", label: "Avg Order Value", value: compactMoney(k.avgOrderValue, currency), icon: <Icon name="insights" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -42,16 +52,8 @@ export default async function PurchasingOverviewPage() {
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Purchase Orders" value={String(k.totalOrders)} icon="receipt_long" tone="neutral" />
-        <Kpi label="Pending Orders" value={String(k.pending)} icon="pending" tone={k.pending ? "warning" : "positive"} />
-        <Kpi label="Approved / Ordered" value={String(k.approved)} icon="verified" tone="positive" />
-        <Kpi label="Goods Received Today" value={String(k.receivedToday)} icon="inventory" tone="positive" sub="units" />
-        <Kpi label="Active Suppliers" value={String(k.activeSuppliers)} icon="storefront" tone="neutral" />
-        <Kpi label="Outstanding Bills" value={compactMoney(k.outstandingValue, currency)} icon="account_balance_wallet" tone={k.outstandingValue ? "negative" : "positive"} />
-        <Kpi label="Total Purchase Value" value={compactMoney(k.totalValue, currency)} icon="payments" tone="neutral" />
-        <Kpi label="Avg Order Value" value={compactMoney(k.avgOrderValue, currency)} icon="insights" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Charts */}

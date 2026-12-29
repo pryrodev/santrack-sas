@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { ReceiveStockDialog } from "../ReceiveStockDialog";
 import { getActiveOrg } from "@/lib/org";
 import { getProductOptions, getWarehouseOptions, getSupplierOptions, money } from "@/lib/data";
@@ -20,6 +20,12 @@ export default async function ReceivingPage() {
     getSupplierOptions(org.orgId),
   ]);
   const openPOs = o.pos.filter((p) => ["draft", "pending", "overdue", "partial"].includes(p.status));
+  const statCards: StatCardData[] = [
+    { id: "received-today", label: "Received Today", value: o.kpis.receivedToday.toLocaleString(), description: "units", icon: <Icon name="inventory" size={18} />, tone: "positive" },
+    { id: "open-pos", label: "Open POs", value: openPOs.length.toLocaleString(), icon: <Icon name="pending" size={18} />, tone: openPOs.length ? "warning" : "positive" },
+    { id: "awaiting-value", label: "Awaiting Value", value: money(openPOs.reduce((s, p) => s + p.total, 0), currency), icon: <Icon name="account_balance_wallet" size={18} />, tone: "neutral" },
+    { id: "receiving-events", label: "Receiving Events", value: o.receivingActivities.length.toLocaleString(), description: "recent", icon: <Icon name="local_shipping" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -31,11 +37,8 @@ export default async function ReceivingPage() {
         <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Received Today" value={String(o.kpis.receivedToday)} icon="inventory" tone="positive" sub="units" />
-        <Kpi label="Open POs" value={String(openPOs.length)} icon="pending" tone={openPOs.length ? "warning" : "positive"} />
-        <Kpi label="Awaiting Value" value={money(openPOs.reduce((s, p) => s + p.total, 0), currency)} icon="account_balance_wallet" tone="neutral" />
-        <Kpi label="Receiving Events" value={String(o.receivingActivities.length)} icon="local_shipping" tone="neutral" sub="recent" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">

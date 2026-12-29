@@ -1,4 +1,5 @@
 import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { getCustomers, money, type CustomerRow } from "@/lib/data";
 import { AddCustomerDialog } from "./AddCustomerDialog";
@@ -28,6 +29,12 @@ export default async function CustomersPage() {
 
   const vip = customers.filter((c) => c.segment === "VIP").length;
   const selected = customers[0] ?? null;
+  const statCards: StatCardData[] = [
+    { id: "all-customers", label: "All Customers", value: customers.length.toLocaleString(), icon: <Icon name="group" size={18} />, tone: "neutral" },
+    { id: "vip-segment", label: "VIP Segment", value: vip.toLocaleString(), icon: <Icon name="stars" size={18} />, tone: "positive" },
+    { id: "regulars", label: "Regulars", value: (customers.length - vip).toLocaleString(), icon: <Icon name="loop" size={18} />, tone: "neutral" },
+    { id: "new-30d", label: "New (30d)", value: customers.length.toLocaleString(), icon: <Icon name="fiber_new" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg lg:p-gutter max-w-container-max mx-auto w-full flex flex-col gap-lg">
@@ -50,13 +57,7 @@ export default async function CustomersPage() {
         </div>
       </div>
 
-      {/* Segment cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-md">
-        <SegmentCard icon="group" label="All Customers" value={customers.length} />
-        <SegmentCard icon="stars" label="VIP Segment" value={vip} active />
-        <SegmentCard icon="loop" label="Regulars" value={customers.length - vip} />
-        <SegmentCard icon="fiber_new" label="New (30d)" value={customers.length} />
-      </div>
+      <StatCards items={statCards} orientation="horizontal" />
 
       {/* Bento: list + detail */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-lg items-start">
@@ -195,31 +196,6 @@ export default async function CustomersPage() {
         </div>
       </div>
     </main>
-  );
-}
-
-function SegmentCard({
-  icon,
-  label,
-  value,
-  active,
-}: {
-  icon: string;
-  label: string;
-  value: number;
-  active?: boolean;
-}) {
-  return (
-    <button
-      className={`rounded-lg p-md text-left relative overflow-hidden transition-all group ${active ? "bg-surface border-2 border-primary shadow-xs" : "bg-surface border border-outline-variant hover:border-primary focus:ring-2 focus:ring-primary"}`}
-    >
-      <div className={`absolute inset-0 bg-primary/5 ${active ? "" : "translate-y-full group-hover:translate-y-0 transition-transform duration-300"}`} />
-      <div className="relative z-10 flex flex-col gap-xs">
-        <Icon name={icon} filled={active} className={active ? "text-primary" : "text-on-surface-variant"} />
-        <span className={`text-label-md font-label-md ${active ? "text-primary" : "text-on-surface-variant"}`}>{label}</span>
-        <span className="text-headline-lg font-headline-lg text-on-surface">{value.toLocaleString()}</span>
-      </div>
-    </button>
   );
 }
 

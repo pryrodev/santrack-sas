@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { getActiveOrg } from "@/lib/org";
 import {
@@ -34,6 +35,11 @@ export default async function RfqPage() {
   const currency = org?.currency ?? "USD";
 
   const drafts = orders.filter((o) => o.status === "draft").length;
+  const statCards: StatCardData[] = [
+    { id: "open-rfqs-pos", label: "Open RFQs / POs", value: orders.length.toLocaleString(), icon: <Icon name="request_quote" size={18} />, tone: "neutral" },
+    { id: "drafts", label: "Drafts", value: drafts.toLocaleString(), icon: <Icon name="edit_note" size={18} />, tone: "neutral" },
+    { id: "suppliers", label: "Suppliers", value: suppliers.length.toLocaleString(), icon: <Icon name="local_shipping" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -47,10 +53,8 @@ export default async function RfqPage() {
         <NewRfqDialog products={products} suppliers={suppliers} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-md mb-lg">
-        <Kpi label="Open RFQs / POs" value={orders.length.toLocaleString()} icon="request_quote" tone="neutral" />
-        <Kpi label="Drafts" value={drafts.toLocaleString()} icon="edit_note" tone="neutral" />
-        <Kpi label="Suppliers" value={suppliers.length.toLocaleString()} icon="local_shipping" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">

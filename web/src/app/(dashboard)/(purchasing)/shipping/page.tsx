@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { getActiveOrg } from "@/lib/org";
 import { getShipments, type ShipmentStatus } from "@/lib/features/data";
@@ -27,6 +28,13 @@ export default async function ShippingPage() {
   const shipments = org ? await getShipments(org.orgId) : [];
 
   const count = (s: ShipmentStatus) => shipments.filter((x) => x.status === s).length;
+  const pendingCount = count("pending");
+  const statCards: StatCardData[] = [
+    { id: "pending", label: "Pending", value: pendingCount.toLocaleString(), icon: <Icon name="pending" size={18} />, tone: pendingCount > 0 ? "warning" : "neutral" },
+    { id: "in-transit", label: "In Transit", value: count("in_transit").toLocaleString(), icon: <Icon name="local_shipping" size={18} />, tone: "neutral" },
+    { id: "delivered", label: "Delivered", value: count("delivered").toLocaleString(), icon: <Icon name="check_circle" size={18} />, tone: "positive" },
+    { id: "total", label: "Total", value: shipments.length.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -40,11 +48,8 @@ export default async function ShippingPage() {
         <NewShipmentDialog />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Pending" value={String(count("pending"))} icon="pending" tone={count("pending") > 0 ? "warning" : "neutral"} />
-        <Kpi label="In Transit" value={String(count("in_transit"))} icon="local_shipping" tone="neutral" />
-        <Kpi label="Delivered" value={String(count("delivered"))} icon="check_circle" tone="positive" />
-        <Kpi label="Total" value={String(shipments.length)} icon="inventory_2" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">

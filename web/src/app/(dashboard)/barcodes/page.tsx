@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getProductBarcodes, money } from "@/lib/data";
@@ -23,6 +23,11 @@ export default async function BarcodesPage() {
   const products = org ? await getProductBarcodes(org.orgId) : [];
   const currency = org?.currency ?? "USD";
   const withBarcode = products.filter((p) => p.barcode).length;
+  const statCards: StatCardData[] = [
+    { id: "products", label: "Products", value: products.length.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "with-barcode", label: "With Barcode", value: withBarcode.toLocaleString(), icon: <Icon name="qr_code_2" size={18} />, tone: "positive" },
+    { id: "sku-fallback", label: "Using SKU Fallback", value: (products.length - withBarcode).toLocaleString(), icon: <Icon name="tag" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -38,10 +43,8 @@ export default async function BarcodesPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-md mb-lg">
-        <Kpi label="Products" value={products.length.toLocaleString()} icon="inventory_2" tone="neutral" />
-        <Kpi label="With Barcode" value={withBarcode.toLocaleString()} icon="qr_code_2" tone="positive" />
-        <Kpi label="Using SKU Fallback" value={(products.length - withBarcode).toLocaleString()} icon="tag" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {products.length === 0 ? (

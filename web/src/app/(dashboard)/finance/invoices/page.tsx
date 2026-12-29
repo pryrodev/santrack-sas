@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance } from "@/lib/finance/data";
@@ -46,6 +46,12 @@ export default async function InvoicesPage() {
 
   const all = [...sales, ...purchases];
   const sum = (s: InvStatus) => all.filter((i) => i.status === s).reduce((a, i) => a + i.total, 0);
+  const statCards: StatCardData[] = [
+    { id: "total-invoiced", label: "Total Invoiced", value: compactMoney(all.reduce((a, i) => a + i.total, 0), currency), description: `${all.length} invoices`, icon: <Icon name="description" size={18} />, tone: "neutral" },
+    { id: "paid", label: "Paid", value: compactMoney(sum("paid"), currency), icon: <Icon name="check_circle" size={18} />, tone: "positive" },
+    { id: "pending", label: "Pending", value: compactMoney(sum("pending"), currency), icon: <Icon name="schedule" size={18} />, tone: "warning" },
+    { id: "overdue", label: "Overdue", value: compactMoney(sum("overdue"), currency), icon: <Icon name="warning" size={18} />, tone: "negative" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -54,11 +60,8 @@ export default async function InvoicesPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Sales and purchase invoices with payment status.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Invoiced" value={compactMoney(all.reduce((a, i) => a + i.total, 0), currency)} icon="description" tone="neutral" sub={`${all.length} invoices`} />
-        <Kpi label="Paid" value={compactMoney(sum("paid"), currency)} icon="check_circle" tone="positive" />
-        <Kpi label="Pending" value={compactMoney(sum("pending"), currency)} icon="schedule" tone="warning" />
-        <Kpi label="Overdue" value={compactMoney(sum("overdue"), currency)} icon="warning" tone="negative" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-lg">

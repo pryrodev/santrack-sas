@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -13,6 +14,12 @@ export default async function ProfitLossPage() {
   const pl = raw ? profitLoss(raw) : null;
 
   if (!pl) return <div className="p-xl text-center text-on-surface-variant">Sign in to view P&amp;L.</div>;
+  const statCards: StatCardData[] = [
+    { id: "revenue", label: "Revenue", value: compactMoney(pl.revenue, currency), icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "gross-profit", label: "Gross Profit", value: compactMoney(pl.grossProfit, currency), description: `${Math.round(pl.grossMargin)}% margin`, icon: <Icon name="trending_up" size={18} />, tone: "positive" },
+    { id: "operating-expenses", label: "Operating Expenses", value: compactMoney(pl.opex, currency), icon: <Icon name="receipt_long" size={18} />, tone: "warning" },
+    { id: "net-profit", label: "Net Profit", value: compactMoney(pl.netProfit, currency), description: `${Math.round(pl.netMargin)}% margin`, icon: <Icon name="account_balance_wallet" size={18} />, tone: pl.netProfit >= 0 ? "positive" : "negative" },
+  ];
 
   const rows: { label: string; value: number; bold?: boolean; tone?: "pos" | "neg" | "muted" }[] = [
     { label: "Revenue", value: pl.revenue, tone: "pos" },
@@ -29,11 +36,8 @@ export default async function ProfitLossPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Accrual income statement — revenue through to net profit.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Revenue" value={compactMoney(pl.revenue, currency)} icon="payments" tone="positive" />
-        <Kpi label="Gross Profit" value={compactMoney(pl.grossProfit, currency)} icon="trending_up" tone="positive" sub={`${Math.round(pl.grossMargin)}% margin`} />
-        <Kpi label="Operating Expenses" value={compactMoney(pl.opex, currency)} icon="receipt_long" tone="warning" />
-        <Kpi label="Net Profit" value={compactMoney(pl.netProfit, currency)} icon="account_balance_wallet" tone={pl.netProfit >= 0 ? "positive" : "negative"} sub={`${Math.round(pl.netMargin)}% margin`} />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">
