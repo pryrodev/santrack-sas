@@ -57,7 +57,7 @@ The following describes the schema currently present in `20260809120000_platform
 | `sort_order` | Catalog display order |
 | `created_at` | Catalog record creation time |
 
-Catalog records are seeded by migration. The platform module screen displays the catalog and lets an authorized platform admin manage workspace assignments. Global catalog fields are not currently editable through that screen.
+Catalog records are seeded by migration. The platform module marketplace lets an authorized platform admin manage `available` and `default_enabled`, and manage workspace assignments. Module name, description, category, and ordering remain code/migration-managed.
 
 ### Current `organization_modules`
 
@@ -66,16 +66,23 @@ Catalog records are seeded by migration. The platform module screen displays the
 | `organization_id`, `module_key` | Composite primary key identifying the workspace assignment |
 | `enabled` | Whether the workspace currently has the module enabled |
 | `configuration` | Workspace-specific module configuration JSON |
-| `assigned_by` | Platform admin who last assigned or changed the row, when applicable |
+| `source` | Whether the last assignment came from platform defaults, owner onboarding, or an admin override |
+| `assigned_by` | User who last assigned or changed the row, when applicable |
 | `updated_at` | Last update time |
+
+### Current `organization_business_profiles`
+
+The owner onboarding migration adds one profile row per workspace with `business_type`, `tracks_inventory`, `uses_suppliers`, `manages_finances`, `team_size_range`, `wants_loyalty`, `completed_at`, and `updated_at`.
 
 ### Current provisioning and launcher behavior
 
 - Platform-created companies receive currently available modules whose `default_enabled` value is true.
-- Platform admins with module management permission can override enabled modules for an individual company. The current UI saves those assignments to `organization_modules`.
-- Workspace module access is read from the catalog and assignment rows. The workspace launcher shows modules available to the signed-in workspace role and enabled for that workspace.
-- Company creation does not yet collect a business profile or recommend a module set from business answers.
-- The current catalog has no persisted assignment source, lifecycle status, visibility, dependency graph, or module-specific limits.
+- Platform admins with module management permission can control `available` and `default_enabled`, and override enabled modules for an individual company. Those changes are saved to `platform_modules` or `organization_modules` and recorded in platform audit logs.
+- `available` controls new assignments and inclusion in new-company defaults. Making a module unavailable does not revoke an existing workspace entitlement; an admin can still remove that entitlement from the workspace assignment dialog.
+- Workspace route access is based on the workspace's enabled assignment. The launcher shows enabled modules the signed-in workspace role can open, plus available modules that an authorized workspace owner/admin can manage.
+- The first owner visit to an incomplete workspace enters the business profile funnel. The owner reviews and can adjust recommended available modules before the profile and assignments are saved atomically.
+- Onboarding selections are recorded with `source = 'onboarding'` and the workspace owner as `assigned_by`; platform changes use `source = 'admin_override'`; default rows use `source = 'default'`.
+- The catalog has no persisted lifecycle status, visibility, dependency graph, or module-specific limits.
 
 ---
 
@@ -93,8 +100,9 @@ These are design options for later phases. Each change requires an explicit migr
 ### Possible `organization_modules` extensions
 
 - An entitlement status such as `active`, `trial`, `suspended`, or `disabled` if it provides a concrete workflow beyond the current `enabled` boolean.
-- Assignment source such as `default`, `onboarding`, `admin_override`, or `purchase`.
 - Limits overrides and additional validated module configuration.
+
+If paid module purchases are introduced, add a distinct `purchase` source only after billing and entitlement rules are designed.
 
 ### Possible dependency catalog
 
@@ -163,19 +171,19 @@ Use events, exported domain services, or read-only projections when domains need
 
 ## 7. Phased Marketplace, Onboarding, and Workspace Experience
 
-### Current phase
+### Current implementation
 
 - Keep platform areas permission-controlled and distinct from business module catalog entries.
-- Keep the catalog seed and current `available` / `default_enabled` controls as the source for module assignments.
+- Keep catalog module metadata code/migration-managed; authorized platform admins control `available` and `default_enabled` in the marketplace.
 - Keep per-company module overrides restricted to authorized platform administrators and audit the changes.
+- Collect business profile answers during the owner's first workspace setup, recommend available modules, and let the owner review optional selections before saving.
 - Show enabled business modules in the workspace launcher; workspace roles continue to govern actions inside each module.
 
-### Planned marketplace and onboarding phases
+### Planned future phases
 
-1. **Global marketplace controls:** Let authorized platform admins manage catalog availability and defaults through a platform catalog UI. Persist changes to the current catalog fields first; add richer lifecycle states only with an approved migration.
-2. **Business profile onboarding:** Collect business profile signals during workspace setup and recommend modules from those answers. Show the recommendation for review before saving; persist the resulting assignments to `organization_modules`.
-3. **Owner and launcher exposure:** Give workspace owners a clear view of enabled modules and their configuration. Add browse, request, or self-service enablement only after its billing and approval rules are defined. The launcher continues to show only modules the workspace is entitled to and the user is allowed to open.
-4. **Lifecycle and dependency controls:** Add dependency checks and impact previews before introducing deprecation, suspension, trials, or incompatible module behavior.
+1. **Owner marketplace access:** Give workspace owners a module catalog for requesting or self-servicing additional modules only after billing and approval rules are defined.
+2. **Lifecycle and dependency controls:** Add dependency checks and impact previews before introducing deprecation, suspension, trials, or incompatible module behavior.
+3. **More profile signals:** Extend the profile and recommendation rules only when a business workflow needs those answers; gate schema changes through the migration checklist.
 
 Business profile recommendations are distinct from platform admin overrides. A recommendation does not silently overwrite a workspace's saved assignment, and a platform override remains attributable to the platform administrator.
 

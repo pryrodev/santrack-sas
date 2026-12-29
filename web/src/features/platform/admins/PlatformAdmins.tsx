@@ -69,21 +69,26 @@ export function PlatformAdmins({ admins, canManage }: { admins: PlatformAdminRow
 function GrantPlatformRoleDialog() {
   return (
     <CrudDialog
-      triggerLabel="Assign Role"
+      triggerLabel="Add administrator"
       triggerIcon="shield_person"
-      title="Assign Role"
-      submitLabel="Assign Role"
+      title="Add administrator"
+      description="Assign a role or invite a new administrator."
+      submitLabel="Add administrator"
       action={setPlatformRole}
     >
       <p className="-mt-xs font-body-sm text-body-sm text-on-surface-variant">
-        Give an existing user an administrator role. Super Admin has full access.
+        Invited users receive an email to set their password.
       </p>
       <div>
-        <label className={labelCls}>User Email *</label>
+        <label className={labelCls}>Full name *</label>
+        <input name="full_name" required type="text" maxLength={120} className={fieldCls} placeholder="Jordan Lee" />
+      </div>
+      <div>
+        <label className={labelCls}>Email address *</label>
         <input name="email" required type="email" className={fieldCls} placeholder="person@example.com" />
       </div>
       <div>
-        <label className={labelCls}>Platform Role *</label>
+        <label className={labelCls}>SANTRACK role *</label>
         <Select name="role" defaultValue="platform_operator" required>
           <SelectTrigger className="w-full">
             <SelectValue />

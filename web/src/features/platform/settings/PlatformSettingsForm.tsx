@@ -103,7 +103,7 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
       </SettingsCard>
 
       <div className="flex justify-end">
-        <Button onClick={() => mutation.mutate(settings)} disabled={mutation.isPending}>
+        <Button onClick={() => mutation.mutate(settings)} disabled={mutation.isPending} aria-busy={mutation.isPending}>
           {mutation.isPending ? "Saving…" : "Save changes"}
         </Button>
       </div>

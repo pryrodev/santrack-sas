@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateOrgSettings } from "@/lib/settings/actions";
+import { Button } from "@/components/ui/button";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "INR", "AUD", "CAD", "AED", "NGN", "KES", "ZAR", "JPY", "CNY"];
 
@@ -70,13 +71,14 @@ export function SettingsForm({
         </div>
       </div>
       <div className="bg-surface-bright p-md md:px-lg md:py-md flex justify-end gap-sm border-t border-outline-variant/30">
-        <button
+        <Button
           type="submit"
           disabled={pending || !canManage}
-          className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-xs disabled:opacity-60"
+          aria-busy={pending}
+          className="px-lg font-label-md text-label-md shadow-xs"
         >
           {pending ? "Saving…" : canManage ? "Save Changes" : "Read-only"}
-        </button>
+        </Button>
       </div>
     </form>
   );

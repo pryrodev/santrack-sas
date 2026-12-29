@@ -13,6 +13,7 @@ export type ActiveOrg = {
   role: UserRole;
   active: boolean;
   enabledModules: string[] | null;
+  businessProfileComplete: boolean | null;
 };
 
 /** Server-side entitlement check for mutations that may bypass route middleware. */
@@ -50,11 +51,20 @@ export const getActiveOrg = cache(
     if (!membership) return null;
 
     const org = membership.organizations;
-    const { data: moduleRows, error: moduleError } = await supabase
-      .from("organization_modules")
-      .select("module_key")
-      .eq("organization_id", membership.organization_id)
-      .eq("enabled", true);
+    const [moduleResult, businessProfileResult] = await Promise.all([
+      supabase
+        .from("organization_modules")
+        .select("module_key")
+        .eq("organization_id", membership.organization_id)
+        .eq("enabled", true),
+      membership.role === "owner"
+        ? supabase
+            .from("organization_business_profiles")
+            .select("organization_id")
+            .eq("organization_id", membership.organization_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
+    ]);
 
     return {
       userId,
@@ -64,7 +74,10 @@ export const getActiveOrg = cache(
       taxRate: org?.tax_rate ?? 0,
       role: membership.role,
       active: org?.is_active ?? true,
-      enabledModules: moduleError ? null : (moduleRows ?? []).map((module) => module.module_key),
+      enabledModules: moduleResult.error ? null : (moduleResult.data ?? []).map((module) => module.module_key),
+      businessProfileComplete: membership.role === "owner"
+        ? businessProfileResult.error ? null : Boolean(businessProfileResult.data)
+        : null,
     };
   },
 );

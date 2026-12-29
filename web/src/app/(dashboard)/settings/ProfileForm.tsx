@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { Button } from "@/components/ui/button";
 import { updateProfile } from "@/lib/profile/actions";
 
 const inputCls =
@@ -81,16 +82,24 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
               {initials(displayName)}
             </div>
           )}
-          <button type="button" onClick={() => fileRef.current?.click()} className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-md border-2 border-surface" title="Change photo">
+          <Button
+            type="button"
+            size="icon"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            className="absolute right-0 bottom-0 rounded-full border-2 border-surface shadow-md"
+            aria-label="Change profile photo"
+            title="Change photo"
+          >
             <Icon name={busy ? "hourglass_empty" : "photo_camera"} size={16} />
-          </button>
+          </Button>
         </div>
         <div>
           <p className="font-body-md text-body-md text-on-surface font-medium">Profile photo</p>
           <p className="font-body-sm text-body-sm text-on-surface-variant mb-sm">Upload an image, or keep your initials.</p>
           <div className="flex gap-sm">
-            <button type="button" onClick={() => fileRef.current?.click()} className="px-md py-1.5 rounded-lg border border-outline-variant text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">Upload</button>
-            {avatar && <button type="button" onClick={() => setAvatar("")} className="px-md py-1.5 rounded-lg border border-outline-variant text-on-surface-variant hover:text-error transition-colors font-label-md text-label-md">Remove</button>}
+            <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={busy}>Upload</Button>
+            {avatar && <Button type="button" variant="ghost" size="sm" onClick={() => setAvatar("")} className="text-error hover:bg-error-container/30 hover:text-error">Remove</Button>}
           </div>
           {fileErr && <p className="font-body-sm text-body-sm text-error mt-1">{fileErr}</p>}
           <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
@@ -103,9 +112,9 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
       </div>
 
       <div className="mt-lg flex justify-end">
-        <button type="submit" disabled={pending} onClick={() => setSaved(false)} className="px-lg py-2.5 bg-primary hover:bg-primary/90 text-on-primary rounded-xl font-label-md text-label-md transition-colors shadow-xs disabled:opacity-60">
+        <Button type="submit" disabled={pending} aria-busy={pending} onClick={() => setSaved(false)} className="px-lg font-label-md text-label-md shadow-xs">
           {pending ? "Saving…" : "Save Profile"}
-        </button>
+        </Button>
       </div>
     </form>
   );

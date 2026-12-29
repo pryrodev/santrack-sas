@@ -7,7 +7,7 @@ import { getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission, PLATFORM_ROLES, type PlatformRole } from "@/lib/admin/permissions";
 import type { Json } from "@/lib/supabase/database.types";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 const ORG_ROLES = ["manager", "staff", "cashier", "accountant"] as const;
 const MISSING_KEY =
@@ -485,25 +485,29 @@ export async function updateOrganizationModules(formData: FormData): Promise<Act
   if (!organizationId) return { ok: false, error: "Select a company." };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: MISSING_KEY };
-  const { data: availableModules, error: moduleError } = await admin.from("platform_modules")
-    .select("module_key")
-    .eq("available", true);
+  const { data: catalogModules, error: moduleError } = await admin.from("platform_modules")
+    .select("module_key, available");
   if (moduleError) return { ok: false, error: moduleError.message };
-  const availableKeys = new Set((availableModules ?? []).map((module) => module.module_key));
-  if (selectedKeys.some((key) => !availableKeys.has(key))) {
-    return { ok: false, error: "One or more selected modules are unavailable." };
-  }
   const { data: currentRows, error: currentError } = await admin.from("organization_modules")
-    .select("module_key, configuration")
+    .select("module_key, enabled, configuration")
     .eq("organization_id", organizationId);
   if (currentError) return { ok: false, error: currentError.message };
-  const configByKey = new Map((currentRows ?? []).map((row) => [row.module_key, row.configuration] as const));
+  const modulesByKey = new Map((catalogModules ?? []).map((module) => [module.module_key, module] as const));
+  const currentByKey = new Map((currentRows ?? []).map((row) => [row.module_key, row] as const));
+  if (selectedKeys.some((key) => {
+    const module = modulesByKey.get(key);
+    const current = currentByKey.get(key);
+    return !module || (!module.available && !current?.enabled);
+  })) {
+    return { ok: false, error: "One or more selected modules are unavailable for new workspace assignments." };
+  }
   const selected = new Set(selectedKeys);
-  const updates = [...availableKeys].map((moduleKey) => ({
+  const updates = [...modulesByKey.values()].map((module) => ({
+    module_key: module.module_key,
     organization_id: organizationId,
-    module_key: moduleKey,
-    enabled: selected.has(moduleKey),
-    configuration: configByKey.get(moduleKey) ?? {},
+    enabled: selected.has(module.module_key),
+    source: "admin_override",
+    configuration: currentByKey.get(module.module_key)?.configuration ?? {},
     assigned_by: context.userId,
     updated_at: new Date().toISOString(),
   }));
@@ -520,6 +524,64 @@ export async function updateOrganizationModules(formData: FormData): Promise<Act
     details: { enabledModules: selectedKeys },
   });
   revalidatePath("/platform/modules");
+  revalidatePath("/platform/companies");
+  return { ok: true };
+}
+
+/** Updates global marketplace availability and the default for new companies. */
+export async function updatePlatformModuleCatalog(input: {
+  moduleKey: string;
+  available: boolean;
+  defaultEnabled: boolean;
+}): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "modules.manage")) {
+    return { ok: false, error: "You do not have permission to manage the business module catalog." };
+  }
+  if (!input || typeof input.moduleKey !== "string" || !input.moduleKey.trim()) {
+    return { ok: false, error: "Select a valid business module." };
+  }
+  const moduleKey = input.moduleKey.trim();
+  if (typeof input.available !== "boolean" || typeof input.defaultEnabled !== "boolean") {
+    return { ok: false, error: "Module availability settings are invalid." };
+  }
+  if (input.defaultEnabled && !input.available) {
+    return { ok: false, error: "An unavailable module cannot be enabled by default." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: current, error: readError } = await admin
+    .from("platform_modules")
+    .select("module_key, name, available, default_enabled")
+    .eq("module_key", moduleKey)
+    .maybeSingle();
+  if (readError) return { ok: false, error: "Could not load this module's catalog settings." };
+  if (!current) return { ok: false, error: "This module is not in the SANTRACK catalog." };
+
+  const defaultEnabled = input.available && input.defaultEnabled;
+  const { error: updateError } = await admin
+    .from("platform_modules")
+    .update({ available: input.available, default_enabled: defaultEnabled })
+    .eq("module_key", moduleKey);
+  if (updateError) return { ok: false, error: "Could not save module marketplace settings." };
+
+  if (current.available !== input.available || current.default_enabled !== defaultEnabled) {
+    await recordPlatformAudit(admin, {
+      actorUserId: context.userId,
+      action: "module.catalog.updated",
+      summary: `Updated marketplace settings for ${current.name}`,
+      targetType: "platform_module",
+      targetId: current.module_key,
+      details: {
+        before: { available: current.available, defaultEnabled: current.default_enabled },
+        after: { available: input.available, defaultEnabled },
+      },
+    });
+  }
+
+  revalidatePath("/platform/modules");
+  revalidatePath("/platform");
   revalidatePath("/platform/companies");
   return { ok: true };
 }
@@ -691,17 +753,38 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
   }
 
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const fullName = String(formData.get("full_name") ?? "").trim();
   const role = String(formData.get("role") ?? "") as PlatformRole;
   const enabled = String(formData.get("enabled") ?? "true") === "true";
   if (!validEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  if (!fullName || fullName.length > 120) return { ok: false, error: "Enter a name under 120 characters." };
   if (!PLATFORM_ROLES.includes(role)) return { ok: false, error: "Pick a valid platform role." };
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: MISSING_KEY };
 
-  const { data: list } = await admin.auth.admin.listUsers();
-  const target = list?.users.find((u) => (u.email ?? "").toLowerCase() === email);
-  if (!target) return { ok: false, error: "No user with that email." };
+  let target = null as Awaited<ReturnType<typeof admin.auth.admin.getUserById>>["data"]["user"];
+  for (let page = 1; page <= 100; page += 1) {
+    const { data: list, error: listError } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (listError) return { ok: false, error: "Could not check whether this email already has an account." };
+    target = list.users.find((user) => (user.email ?? "").toLowerCase() === email) ?? null;
+    if (target || list.users.length < 1000) break;
+  }
+
+  let invited = false;
+  if (!target && !enabled) return { ok: false, error: "No account with that email is available to update." };
+  if (!target) {
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ?? "http://localhost:3003";
+    const { data, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      data: { full_name: fullName },
+      redirectTo: `${siteUrl}/auth/confirm?next=/auth/setup-account`,
+    });
+    if (inviteError || !data.user) {
+      return { ok: false, error: inviteError?.message ?? "Could not send the account invitation." };
+    }
+    target = data.user;
+    invited = true;
+  }
 
   if (!enabled && role === "super_admin") {
     const { error: legacyFlagError } = await admin
@@ -717,7 +800,14 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
         { onConflict: "user_id,role" },
       )
     : await admin.from("platform_admin_memberships").delete().eq("user_id", target.id).eq("role", role);
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    return {
+      ok: false,
+      error: invited
+        ? "The invitation was sent, but the role could not be assigned. Retry with the same email to finish access setup."
+        : error.message,
+    };
+  }
 
   await recordPlatformAudit(admin, {
     actorUserId: context.userId,
@@ -731,5 +821,5 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
 
   revalidatePath("/platform");
   revalidatePath("/settings");
-  return { ok: true };
+  return { ok: true, message: invited ? "Invitation sent. They can set a password from the email to access SANTRACK." : "Administrator role assigned." };
 }

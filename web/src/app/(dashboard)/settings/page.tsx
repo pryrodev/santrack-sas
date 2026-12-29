@@ -3,6 +3,7 @@ import { getProfile } from "@/lib/data";
 import { getPlatformAdmins, getPlatformContext, getPlatformSettings } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { SettingsTabs } from "./SettingsTabs";
+import { getPlatformEmailOverview } from "@/features/platform/email/server";
 
 export const metadata = { title: "System Settings — SANTRACK" };
 
@@ -19,6 +20,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     canManagePlatformSettings ? getPlatformSettings() : Promise.resolve(null),
     canReadPlatformAdmins ? getPlatformAdmins() : Promise.resolve(null),
   ]);
+  const platformEmail = canManagePlatformSettings ? await getPlatformEmailOverview() : null;
 
   return (
     <div className="relative flex-1 overflow-y-auto bg-white p-md md:p-lg lg:p-xl">
@@ -37,11 +39,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           profile={{ name: profile.fullName ?? "", avatarUrl: profile.avatarUrl }}
           canManage={!!canManage}
           platformSettings={platformSettings}
+          platformEmail={platformEmail}
           platformAdmins={platformAdmins}
           canManagePlatformAdmins={hasPlatformPermission(platformContext.roles, "platform_admins.manage")}
           initialTab={
             requestedTab === "roles" && canReadPlatformAdmins && platformAdmins
               ? "roles"
+              : requestedTab === "email" && canManagePlatformSettings
+                ? "email"
               : requestedTab === "system" && canManagePlatformSettings && platformSettings
                 ? "system"
                 : canManagePlatformSettings

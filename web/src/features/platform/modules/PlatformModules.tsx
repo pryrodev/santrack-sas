@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import Link from "next/link";
 import { useTable } from "@tanstack/react-table";
 import type { ColumnDef, PaginationState } from "@tanstack/react-table";
@@ -10,14 +13,84 @@ import { Badge } from "@/components/reui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { dataGridFeatures, type DataGridFeatures } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { Frame, FrameDescription, FrameHeader, FramePanel, FrameTitle } from "@/components/reui/frame";
 import { SharedDataTable } from "@/components/SharedDataTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CrudDialog } from "@/components/CrudDialog";
-import { updateOrganizationModules } from "@/lib/admin/actions";
+import { updateOrganizationModules, updatePlatformModuleCatalog } from "@/lib/admin/actions";
 import type { PlatformModule, PlatformModuleCompany } from "@/lib/admin/data";
+
+function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canManage: boolean }) {
+  const router = useRouter();
+  const [available, setAvailable] = useState(module.available);
+  const [defaultEnabled, setDefaultEnabled] = useState(module.defaultEnabled);
+  const mutation = useMutation({
+    mutationFn: async (next: { available: boolean; defaultEnabled: boolean }) => {
+      const result = await updatePlatformModuleCatalog({
+        moduleKey: module.key,
+        available: next.available,
+        defaultEnabled: next.defaultEnabled,
+      });
+      if (!result.ok) throw new Error(result.error);
+      return next;
+    },
+    onSuccess: (next) => {
+      setAvailable(next.available);
+      setDefaultEnabled(next.defaultEnabled);
+      toast.success(`${module.name} marketplace settings saved.`);
+      router.refresh();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
+  function save(nextAvailable: boolean, nextDefaultEnabled: boolean) {
+    if (mutation.isPending) return;
+    mutation.mutate({
+      available: nextAvailable,
+      defaultEnabled: nextAvailable && nextDefaultEnabled,
+    });
+  }
+
+  return (
+    <Card size="sm">
+      <CardHeader className="flex items-start justify-between gap-3">
+        <CardTitle>{module.name}</CardTitle>
+        <StatusBadge tone={available ? "success" : "neutral"}>
+          {mutation.isPending ? "Saving" : available ? "Available" : "Unavailable"}
+        </StatusBadge>
+      </CardHeader>
+      <CardContent className="grid gap-3">
+        <p className="text-sm text-muted-foreground">{module.description}</p>
+        <p className="text-xs capitalize text-muted-foreground">{module.category.replaceAll("_", " ")}</p>
+        <div className="grid gap-2 border-t border-gray-200 pt-3">
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Available for assignment</span>
+            <Checkbox
+              aria-label={`Make ${module.name} available for assignment`}
+              checked={available}
+              disabled={!canManage || mutation.isPending}
+              onCheckedChange={(checked) => save(checked === true, checked === true && defaultEnabled)}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Enable for new companies</span>
+            <Checkbox
+              aria-label={`Enable ${module.name} for new companies by default`}
+              checked={defaultEnabled}
+              disabled={!canManage || !available || mutation.isPending}
+              onCheckedChange={(checked) => save(available, checked === true)}
+            />
+          </label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {module.assignedWorkspaceCount} {module.assignedWorkspaceCount === 1 ? "workspace assignment" : "workspace assignments"}.
+          {!available ? " Existing assignments stay unchanged; this module is excluded from new assignments." : ""}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
 
 function ModuleAssignmentDialog({ company, modules }: { company: PlatformModuleCompany; modules: PlatformModule[] }) {
   return (
@@ -32,15 +105,30 @@ function ModuleAssignmentDialog({ company, modules }: { company: PlatformModuleC
     >
       <input type="hidden" name="organization_id" value={company.organizationId} />
       <div className="grid gap-2">
-        {modules.filter((module) => module.available).map((module) => (
-          <label key={module.key} className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 hover:bg-muted/50">
-            <Checkbox name="module_key" value={module.key} defaultChecked={company.enabledModules.includes(module.key)} className="mt-0.5" />
-            <span className="grid gap-1">
-              <span className="text-sm font-medium">{module.name}</span>
-              <span className="text-xs text-muted-foreground">{module.description}</span>
-            </span>
-          </label>
-        ))}
+        {modules.map((module) => {
+          const isEnabled = company.enabledModules.includes(module.key);
+          return (
+            <label key={module.key} className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50">
+              <Checkbox
+                name="module_key"
+                value={module.key}
+                defaultChecked={isEnabled}
+                disabled={!module.available && !isEnabled}
+                className="mt-0.5"
+              />
+              <span className="grid min-w-0 gap-1">
+                <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                  {module.name}
+                  {!module.available ? <StatusBadge tone="neutral">Unavailable for new assignments</StatusBadge> : null}
+                </span>
+                <span className="text-xs text-muted-foreground">{module.description}</span>
+                {!module.available && isEnabled ? (
+                  <span className="text-xs text-muted-foreground">Uncheck to remove this workspace’s existing access.</span>
+                ) : null}
+              </span>
+            </label>
+          );
+        })}
       </div>
     </CrudDialog>
   );
@@ -105,30 +193,21 @@ export function PlatformModules({
 
   return (
     <div className="flex flex-col gap-5">
-      <Frame spacing="sm">
-        <FramePanel>
-          <FrameHeader>
-            <div>
-              <FrameTitle>Available business modules</FrameTitle>
-              <FrameDescription>Reusable domains currently shipped in SANTRACK.</FrameDescription>
-            </div>
-          </FrameHeader>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {modules.map((module) => (
-              <Card key={module.key} size="sm">
-                <CardHeader>
-                  <CardTitle>{module.name}</CardTitle>
-                  <StatusBadge tone={module.available ? "success" : "neutral"}>{module.available ? "Available" : "Unavailable"}</StatusBadge>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground">
-                  <p>{module.description}</p>
-                  <p className="capitalize">{module.category.replaceAll("_", " ")} · default {module.defaultEnabled ? "on" : "off"}</p>
-                </CardContent>
-              </Card>
-            ))}
+      <section aria-labelledby="module-marketplace-title" className="grid gap-3">
+        <header className="grid gap-0.5">
+          <h2 id="module-marketplace-title" className="text-base font-semibold tracking-tight">Module catalog</h2>
+          <p className="text-sm text-muted-foreground">
+            Control which modules can be assigned and which are enabled by default. Existing workspace access remains active if a module leaves the marketplace.
+          </p>
+        </header>
+        {modules.length ? (
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {modules.map((module) => <ModuleCatalogCard key={module.key} module={module} canManage={canManage} />)}
           </div>
-        </FramePanel>
-      </Frame>
+        ) : (
+          <EmptyState icon={<Boxes />} message="No business modules are in the catalog yet." />
+        )}
+      </section>
 
       <SharedDataTable
         table={table}

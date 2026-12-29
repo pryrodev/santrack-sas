@@ -35,7 +35,18 @@ export default function RootLayout({
       <body className="bg-background text-on-background antialiased">
         <QueryProvider>
           {children}
-          <Toaster position="bottom-right" richColors theme="light" />
+          <Toaster
+            position="top-right"
+            richColors
+            theme="light"
+            toastOptions={{
+              style: {
+                background: "var(--color-surface)",
+                color: "var(--color-on-surface)",
+                border: "1px solid var(--color-outline-variant)",
+              },
+            }}
+          />
         </QueryProvider>
       </body>
     </html>
