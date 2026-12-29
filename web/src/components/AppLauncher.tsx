@@ -31,7 +31,7 @@ export function AppLauncher({
   more?: AppLauncherItem[];
   title?: string;
   moreTitle?: string;
-  manageHref?: string;
+  manageHref?: string | null;
   className?: string;
 }) {
   const [open, setOpen] = useState(false);

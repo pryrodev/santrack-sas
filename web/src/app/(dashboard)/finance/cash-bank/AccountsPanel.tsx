@@ -3,6 +3,8 @@
 import { useActionState, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { HoldToDelete } from "@/components/HoldToDelete";
+import { Button } from "@/components/ui/button";
 import { createAccount, toggleAccount, deleteAccount } from "@/lib/accounts/actions";
 import type { AccountWithBalance, AccountKind } from "@/lib/accounts/data";
 
@@ -92,16 +94,6 @@ function AccountCard({
       else setError(res.error);
     });
   }
-  function remove() {
-    if (!confirm(`Delete "${account.name}"? This can't be undone.`)) return;
-    setError(null);
-    startTransition(async () => {
-      const res = await deleteAccount(account.id);
-      if (res.ok) router.refresh();
-      else setError(res.error);
-    });
-  }
-
   return (
     <div className={`rounded-xl border p-md shadow-xs ${account.isActive ? "bg-surface border-outline-variant" : "bg-surface-container-low border-outline-variant/60 opacity-75"}`}>
       <div className="flex items-start justify-between mb-sm">
@@ -135,9 +127,17 @@ function AccountCard({
             <Icon name={account.isActive ? "toggle_on" : "toggle_off"} size={18} />
             {account.isActive ? "Deactivate" : "Activate"}
           </button>
-          <button onClick={remove} disabled={pending} className="inline-flex items-center gap-1 text-on-surface-variant hover:text-error font-label-md text-label-md disabled:opacity-60 transition-colors ml-auto">
-            <Icon name="delete" size={16} /> Delete
-          </button>
+          <HoldToDelete
+            trigger={
+              <Button type="button" variant="ghost" size="sm" disabled={pending} className="ml-auto text-muted-foreground hover:bg-destructive/10 hover:text-destructive">
+                <Icon name="delete" size={16} /> Delete
+              </Button>
+            }
+            title={`Delete ${account.name}?`}
+            description="This removes the account and cannot be undone."
+            action={() => deleteAccount(account.id)}
+            successMessage="Account deleted."
+          />
         </div>
       )}
     </div>

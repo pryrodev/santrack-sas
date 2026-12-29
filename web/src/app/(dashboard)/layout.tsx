@@ -1,8 +1,9 @@
 import { AppShell } from "@/components/AppShell";
 import { Icon } from "@/components/Icon";
-import { getPlatformContext, getPlatformRuntimeSettings } from "@/lib/admin/data";
+import { getPlatformAuditLogs, getPlatformContext, getPlatformRuntimeSettings } from "@/lib/admin/data";
+import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { getActiveOrg } from "@/lib/org";
-import { getProfile } from "@/lib/data";
+import { getAuditLogs, getProfile } from "@/lib/data";
 import { signOut } from "@/lib/auth/actions";
 
 export default async function DashboardLayout({
@@ -17,6 +18,30 @@ export default async function DashboardLayout({
   ]);
   const { isPlatformAdmin, isPlatformSuperAdmin, roles: platformRoles } = platformContext;
   const profile = org ? await getProfile(org.userId) : { fullName: null, avatarUrl: null };
+  const canReadWorkspaceActivity = org && (org.role === "owner" || org.role === "admin");
+  const canReadPlatformActivity = hasPlatformPermission(platformRoles, "audit_logs.read");
+  const [workspaceActivity, platformActivity] = await Promise.all([
+    canReadWorkspaceActivity ? getAuditLogs(org.orgId, 5) : Promise.resolve([]),
+    canReadPlatformActivity ? getPlatformAuditLogs(5) : Promise.resolve([]),
+  ]);
+  const notifications = canReadPlatformActivity
+    ? platformActivity.map((event) => ({
+      id: event.id,
+      title: event.action,
+      detail: `${event.company} · ${event.user}`,
+      timeLabel: new Date(event.createdAt).toLocaleString(),
+      severity: event.severity,
+      href: getPlatformActivityHref(event, platformRoles),
+    }))
+    : workspaceActivity.map((event) => ({
+      id: `workspace-${event.id}`,
+      title: event.action,
+      detail: event.userName,
+      timeLabel: `${event.date} · ${event.time}`,
+      severity: event.severity,
+      href: "/logs",
+    }));
+  const activityHref = canReadPlatformActivity ? "/platform/audit" : "/logs";
 
   // A suspended company locks out its members — platform admins are exempt so
   // they can still reach the Platform Console to reactivate it.
@@ -37,10 +62,42 @@ export default async function DashboardLayout({
       userName={profile.fullName ?? org?.orgName ?? "You"}
       avatarUrl={profile.avatarUrl}
       role={org?.role}
+      notifications={notifications.slice(0, 5)}
+      activityHref={canReadPlatformActivity || canReadWorkspaceActivity ? activityHref : undefined}
     >
       {children}
     </AppShell>
   );
+}
+
+function getPlatformActivityHref(
+  event: { action: string; targetType: string; targetId: string | null; organizationId: string },
+  roles: Parameters<typeof hasPlatformPermission>[0],
+) {
+  const auditHref = "/platform/audit";
+  if (event.action === "billing.subscription.updated" || event.targetType === "billing_plan") {
+    return hasPlatformPermission(roles, "billing.read") ? "/platform/billing" : auditHref;
+  }
+  if (event.targetType === "support_ticket") {
+    return hasPlatformPermission(roles, "support.read") && event.targetId
+      ? `/platform/support/${encodeURIComponent(event.targetId)}`
+      : auditHref;
+  }
+  if (event.targetType === "settings") {
+    return hasPlatformPermission(roles, "settings.manage") ? "/settings?tab=system" : auditHref;
+  }
+  if (event.targetType === "platform_user") {
+    return hasPlatformPermission(roles, "platform_admins.read") ? "/settings?tab=roles" : auditHref;
+  }
+  if (event.targetType === "company" && event.organizationId) {
+    if (event.action === "company.modules.updated" && hasPlatformPermission(roles, "modules.read")) {
+      return `/platform/companies?companyId=${encodeURIComponent(event.organizationId)}`;
+    }
+    return hasPlatformPermission(roles, "companies.read")
+      ? `/platform/companies?companyId=${encodeURIComponent(event.organizationId)}`
+      : auditHref;
+  }
+  return auditHref;
 }
 
 function MaintenanceScreen({ supportEmail, platformName }: { supportEmail: string; platformName: string }) {

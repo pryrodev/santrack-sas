@@ -13,6 +13,7 @@ export const PLATFORM_PERMISSIONS = [
   "support.read",
   "support.manage",
   "audit_logs.read",
+  "audit_logs.manage",
   "settings.manage",
   "modules.read",
   "modules.manage",

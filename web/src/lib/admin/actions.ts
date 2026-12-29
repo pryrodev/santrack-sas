@@ -41,6 +41,47 @@ async function recordPlatformAudit(
   if (error) console.error("Could not record audit event.", { action: event.action, error: error.message });
 }
 
+/** Deletes one platform audit entry and retains an audit record of the deletion. */
+export async function deletePlatformAuditEvent(eventId: string): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "audit_logs.manage")) {
+    return { ok: false, error: "Only a platform super admin can delete audit entries." };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
+    return { ok: false, error: "Invalid audit entry." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: event, error: readError } = await admin
+    .from("platform_audit_logs")
+    .select("id, action, summary")
+    .eq("id", eventId)
+    .maybeSingle();
+  if (readError) return { ok: false, error: "Could not load the audit entry." };
+  if (!event) return { ok: false, error: "This audit entry no longer exists." };
+
+  const { data: deleted, error: deleteError } = await admin
+    .from("platform_audit_logs")
+    .delete()
+    .eq("id", eventId)
+    .select("id")
+    .maybeSingle();
+  if (deleteError || !deleted) return { ok: false, error: deleteError?.message ?? "Could not delete the audit entry." };
+
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "audit.event.deleted",
+    summary: `Deleted platform audit event: ${event.summary}`,
+    targetType: "platform_audit_log",
+    targetId: eventId,
+    severity: "warning",
+    details: { deletedAction: event.action, deletedSummary: event.summary },
+  });
+  revalidatePath("/platform/audit");
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------------------
 // Company admin creates a user inside their OWN organization.
 // ---------------------------------------------------------------------------

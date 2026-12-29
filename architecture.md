@@ -1,0 +1,205 @@
+# Modular SaaS and Business Module Architecture
+
+> **Purpose:** Development contract for SANTRACK, a multi-tenant SaaS built as a modular Next.js application. Business modules are independently owned domain modules inside this application. They are not separate deployments unless that direction is explicitly planned.
+
+This document distinguishes the current database and product behavior from planned extensions. Planned fields and flows are not part of the live contract until their migrations and implementation are reviewed and applied.
+
+---
+
+## 1. Architecture Rules
+
+1. **Keep platform areas separate from business modules.**
+   - Platform areas such as company management, platform access, audit, billing, support, and system settings are code-backed and permission-gated. Do not store their navigation as mutable `platform_modules` rows.
+   - Reusable business modules live in the global `platform_modules` catalog and are assigned to workspaces through `organization_modules`.
+2. **Use stable module keys.** Existing SANTRACK keys are canonical identifiers. Keep them stable across migrations, navigation, route guards, server actions, and database rows.
+3. **Keep domain ownership clear.** Each business module owns its workflows and data. Avoid reaching into another module's private UI, server functions, or tables. Cross-domain work should use an explicit exported contract, an event, or a reporting projection.
+4. **Support optional modules.** Define the behavior of a module when a related module is disabled. For example, sales workflows must remain usable when inventory is not enabled; stock reservation can be omitted through an explicit capability check.
+5. **Enforce access on the server.** UI visibility improves navigation but is not an authorization boundary. Route handlers, server actions, and data access must independently enforce authentication, workspace role permissions, and module entitlement where applicable.
+6. **Preserve workspace data when access changes.** Disabling a module blocks its routes and writes while preserving historical records. Do not delete module keys that have workspace assignments or historical data.
+7. **Keep platform roles and workspace roles separate.** Platform permissions govern SANTRACK operations. Workspace roles govern actions inside a business workspace.
+
+---
+
+## 2. Canonical Business Module Catalog
+
+These keys are already used by SANTRACK and must not be renamed as part of a schema expansion:
+
+| Canonical key | Display name | Domain scope |
+| --- | --- | --- |
+| `sales_management` | Sales Management | Quotes, orders, POS, returns, and sales reporting |
+| `inventory_management` | Inventory Management | Products, stock, warehouses, transfers, and stocktakes |
+| `customer_management` | Customer Management | Customer profiles, activity, and customer reporting |
+| `purchasing` | Purchasing | Suppliers, purchase orders, receiving, and returns |
+| `finance` | Finance | Accounts, income, expenses, transactions, and financial reporting |
+| `workforce` | Workforce | Timesheets and staff operations |
+| `loyalty` | Loyalty | Customer loyalty programs and rewards |
+| `ai_intelligence` | AI Intelligence | AI assistance and business insights |
+| `business_reporting` | Business Reporting | Cross-domain dashboards, scheduled reports, and analytics |
+
+Business modules describe reusable domains. Business-specific differences belong in workspace configuration or domain adapters, not in the canonical module key or a single-business assumption.
+
+---
+
+## 3. Current Data Model and Behavior
+
+The following describes the schema currently present in `20260809120000_platform_modules.sql` and the current application flows. Do not assume planned fields exist in the database.
+
+### Current `platform_modules`
+
+| Field | Current purpose |
+| --- | --- |
+| `module_key` | Primary key and canonical module identifier |
+| `name` | Display name |
+| `description` | Catalog summary |
+| `category` | Display grouping |
+| `default_enabled` | Whether a newly created workspace receives the module by default |
+| `available` | Whether the module can be assigned to a workspace |
+| `sort_order` | Catalog display order |
+| `created_at` | Catalog record creation time |
+
+Catalog records are seeded by migration. The platform module screen displays the catalog and lets an authorized platform admin manage workspace assignments. Global catalog fields are not currently editable through that screen.
+
+### Current `organization_modules`
+
+| Field | Current purpose |
+| --- | --- |
+| `organization_id`, `module_key` | Composite primary key identifying the workspace assignment |
+| `enabled` | Whether the workspace currently has the module enabled |
+| `configuration` | Workspace-specific module configuration JSON |
+| `assigned_by` | Platform admin who last assigned or changed the row, when applicable |
+| `updated_at` | Last update time |
+
+### Current provisioning and launcher behavior
+
+- Platform-created companies receive currently available modules whose `default_enabled` value is true.
+- Platform admins with module management permission can override enabled modules for an individual company. The current UI saves those assignments to `organization_modules`.
+- Workspace module access is read from the catalog and assignment rows. The workspace launcher shows modules available to the signed-in workspace role and enabled for that workspace.
+- Company creation does not yet collect a business profile or recommend a module set from business answers.
+- The current catalog has no persisted assignment source, lifecycle status, visibility, dependency graph, or module-specific limits.
+
+---
+
+## 4. Planned Data Model Extensions
+
+These are design options for later phases. Each change requires an explicit migration; application code must not query these fields before the migration is applied.
+
+### Possible `platform_modules` extensions
+
+- Lifecycle status such as `draft`, `beta`, `active`, `deprecated`, and `archived`.
+- Marketplace visibility such as `public`, `invite_only`, and `internal`.
+- Declarative manifest or manifest version, route metadata, and icon metadata.
+- Billing model and default limits, only when SANTRACK billing supports those behaviors.
+
+### Possible `organization_modules` extensions
+
+- An entitlement status such as `active`, `trial`, `suspended`, or `disabled` if it provides a concrete workflow beyond the current `enabled` boolean.
+- Assignment source such as `default`, `onboarding`, `admin_override`, or `purchase`.
+- Limits overrides and additional validated module configuration.
+
+### Possible dependency catalog
+
+A `platform_module_dependencies` table may be added if module dependencies need to be managed or queried as data. It does not exist in the current schema. Until then, dependencies must be explicit in code and enforced by the module assignment workflow.
+
+Avoid adding both a status and a boolean that can disagree. Before introducing lifecycle or entitlement status fields, define their relationship to the current `available`, `default_enabled`, and `enabled` values and include a backfill plan.
+
+---
+
+## 5. Planned Manifest Shape
+
+Manifests can describe code-backed module capabilities and provide marketplace metadata. Examples use the existing SANTRACK keys. A manifest is a code-level contract first; database persistence for it is a planned extension.
+
+```ts
+export type BusinessModuleKey =
+  | "sales_management"
+  | "inventory_management"
+  | "customer_management"
+  | "purchasing"
+  | "finance"
+  | "workforce"
+  | "loyalty"
+  | "ai_intelligence"
+  | "business_reporting";
+
+export interface BusinessModuleManifest {
+  key: BusinessModuleKey;
+  name: string;
+  category: string;
+  description: string;
+  routeBases: string[];
+  iconKey: string;
+  permissions: string[];
+  dependencies?: {
+    required?: BusinessModuleKey[];
+    recommended?: BusinessModuleKey[];
+    incompatible?: BusinessModuleKey[];
+  };
+  capabilitiesProvided?: string[];
+  capabilitiesConsumed?: string[];
+  defaultConfiguration?: Record<string, unknown>;
+}
+```
+
+Do not make `routeBases`, billing metadata, dependency records, or lifecycle state database requirements until the relevant behavior and migration are approved.
+
+---
+
+## 6. Domain Boundaries and Integrations
+
+| Module key | Owns | Optional integration guidance |
+| --- | --- | --- |
+| `sales_management` | Quotes, orders, POS, returns, receipts, and sales workflows | Uses inventory capabilities only when `inventory_management` is enabled; can still record sales without stock reservation |
+| `inventory_management` | Products, catalog stock, warehouses, locations, transfers, and stocktakes | Receives explicit sales and purchasing events or calls exported contracts |
+| `customer_management` | Customer profiles and customer activity | Sales and loyalty use customer contracts; define a guest-customer path when this module is disabled |
+| `purchasing` | Suppliers, purchase orders, receiving, and purchase returns | Updates inventory through an explicit integration when inventory is enabled |
+| `finance` | Accounts and financial transactions, including income and expenses | Receives normalized postings from other domains through explicit contracts |
+| `workforce` | Staff operations and timesheets | Exposes staff and scheduling capabilities without importing other modules' internal tables |
+| `loyalty` | Loyalty programs, points, and rewards | Integrates with customer and sales capabilities when available |
+| `ai_intelligence` | AI assistance and insight workflows | Reads only authorized workspace data and enabled domain sources |
+| `business_reporting` | Cross-domain dashboards and analytics projections | Reports partial coverage clearly when a source module is disabled |
+
+Use events, exported domain services, or read-only projections when domains need to collaborate. Avoid direct access to another module's private tables or internal UI.
+
+---
+
+## 7. Phased Marketplace, Onboarding, and Workspace Experience
+
+### Current phase
+
+- Keep platform areas permission-controlled and distinct from business module catalog entries.
+- Keep the catalog seed and current `available` / `default_enabled` controls as the source for module assignments.
+- Keep per-company module overrides restricted to authorized platform administrators and audit the changes.
+- Show enabled business modules in the workspace launcher; workspace roles continue to govern actions inside each module.
+
+### Planned marketplace and onboarding phases
+
+1. **Global marketplace controls:** Let authorized platform admins manage catalog availability and defaults through a platform catalog UI. Persist changes to the current catalog fields first; add richer lifecycle states only with an approved migration.
+2. **Business profile onboarding:** Collect business profile signals during workspace setup and recommend modules from those answers. Show the recommendation for review before saving; persist the resulting assignments to `organization_modules`.
+3. **Owner and launcher exposure:** Give workspace owners a clear view of enabled modules and their configuration. Add browse, request, or self-service enablement only after its billing and approval rules are defined. The launcher continues to show only modules the workspace is entitled to and the user is allowed to open.
+4. **Lifecycle and dependency controls:** Add dependency checks and impact previews before introducing deprecation, suspension, trials, or incompatible module behavior.
+
+Business profile recommendations are distinct from platform admin overrides. A recommendation does not silently overwrite a workspace's saved assignment, and a platform override remains attributable to the platform administrator.
+
+---
+
+## 8. Adding a Business Module
+
+1. Use an existing canonical key or propose a new stable key before implementation. Do not rename an existing key to match a display name.
+2. Define the module's domain ownership, workspace configuration, role permissions, route bases, and optional integrations.
+3. Build the module under `web/src/features/<domain>/` with domain-owned data access and UI. Keep shared primitives in shared folders only when multiple domains use them.
+4. Add server-side role and entitlement checks to routes, actions, APIs, and data access. Navigation visibility alone is insufficient.
+5. Seed the catalog with explicit availability and default behavior. Do not assume a new module is enabled by default.
+6. Define a graceful behavior for disabled optional dependencies and preserve historical data when access is disabled.
+7. Add or update tests for module-only workspaces, disabled entitlements, role restrictions, and dependency behavior when applicable.
+
+---
+
+## 9. Migration Checklist
+
+Before applying any planned schema extension:
+
+1. Confirm the need and field semantics against the current columns listed in Section 3; avoid duplicate or contradictory flags.
+2. Write a forward migration with safe defaults, constraints, indexes, and RLS policies. Do not rewrite existing canonical module keys.
+3. Define a backfill from current `available`, `default_enabled`, `enabled`, and `configuration` values to any new fields.
+4. Update generated Supabase types and server-side reads/writes in the same change.
+5. Verify company creation, admin overrides, workspace launcher visibility, and server entitlement enforcement against the migrated schema.
+6. Document a rollback or recovery procedure before production application. Do not assume a migration is live until it has been applied and verified in the target environment.

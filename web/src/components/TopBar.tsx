@@ -2,12 +2,13 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { CreditCardIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
+import { BellIcon, CreditCardIcon, LogOutIcon, SettingsIcon, UserIcon } from "lucide-react";
 import { Icon } from "./Icon";
 import { CommandSearch, type CommandSearchItem } from "./CommandSearch";
 import { AppLauncher, type AppLauncherItem } from "./AppLauncher";
 import { navGroups, roleCan } from "@/lib/nav";
 import type { UserRole } from "@/lib/supabase/database.types";
+import { hasPlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -19,6 +20,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/lib/auth/actions";
+
+export type TopBarNotification = {
+  id: string;
+  title: string;
+  detail: string;
+  timeLabel: string;
+  severity: "info" | "warning" | "critical";
+  href: string;
+};
 
 function initials(name: string) {
   return name.split(" ").map((w) => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase() || "?";
@@ -32,6 +42,10 @@ export function TopBar({
   avatarUrl = null,
   role,
   enabledModules = null,
+  isPlatformAdmin = false,
+  platformRoles = [],
+  notifications = [],
+  activityHref,
 }: {
   onMenu: () => void;
   menuOpen?: boolean;
@@ -40,6 +54,10 @@ export function TopBar({
   avatarUrl?: string | null;
   role?: UserRole;
   enabledModules?: string[] | null;
+  isPlatformAdmin?: boolean;
+  platformRoles?: PlatformRole[];
+  notifications?: TopBarNotification[];
+  activityHref?: string;
 }) {
   const searchItems = useMemo<CommandSearchItem[]>(() => {
     const items: CommandSearchItem[] = [];
@@ -65,6 +83,31 @@ export function TopBar({
   const isAdmin = roleCan(role, ["owner", "admin"]);
 
   const { favoriteApps, moreApps } = useMemo(() => {
+    const platformApps: AppLauncherItem[] = [];
+    if (isPlatformAdmin) {
+      const platformCatalog: Array<{
+        id: string;
+        label: string;
+        href: string;
+        icon: string;
+        permission: Parameters<typeof hasPlatformPermission>[1];
+      }> = [
+        { id: "companies", label: "Company Management", href: "/platform/companies", icon: "business", permission: "companies.read" },
+        { id: "billing", label: "Billing", href: "/platform/billing", icon: "payments", permission: "billing.read" },
+        { id: "support", label: "Support", href: "/platform/support", icon: "support_agent", permission: "support.read" },
+        { id: "modules", label: "Business Modules", href: "/platform/modules", icon: "apps", permission: "modules.read" },
+      ];
+      platformApps.push(...platformCatalog
+        .filter((item) => hasPlatformPermission(platformRoles, item.permission))
+        .map(({ permission: _permission, ...item }) => item));
+      if (hasPlatformPermission(platformRoles, "settings.manage")) {
+        platformApps.push({ id: "settings", label: "System Settings", href: "/settings?tab=system", icon: "settings" });
+      }
+      if (hasPlatformPermission(platformRoles, "platform_admins.read")) {
+        platformApps.push({ id: "admin-roles", label: "System Access", href: "/settings?tab=roles", icon: "manage_accounts" });
+      }
+    }
+
     const catalog: Array<{
       id: string;
       label: string;
@@ -88,24 +131,26 @@ export function TopBar({
     const enabled: AppLauncherItem[] = [];
     const available: AppLauncherItem[] = [];
 
-    for (const mod of catalog) {
-      if (!roleCan(role, mod.roles)) continue;
-      const isEnabled = !mod.moduleKey || (enabledModules?.includes(mod.moduleKey) ?? false);
-      if (isEnabled) {
-        enabled.push({ id: mod.id, label: mod.label, href: mod.href, icon: mod.icon });
-      } else {
-        available.push({
-          id: mod.id,
-          label: mod.label,
-          href: isAdmin ? "/workspace" : mod.href,
-          icon: mod.icon,
-          disabled: !isAdmin,
-        });
+    if (role && enabledModules !== null) {
+      for (const mod of catalog) {
+        if (!roleCan(role, mod.roles)) continue;
+        const isEnabled = !mod.moduleKey || enabledModules.includes(mod.moduleKey);
+        if (isEnabled) {
+          enabled.push({ id: mod.id, label: mod.label, href: mod.href, icon: mod.icon });
+        } else {
+          available.push({
+            id: mod.id,
+            label: mod.label,
+            href: isAdmin ? "/workspace" : mod.href,
+            icon: mod.icon,
+            disabled: !isAdmin,
+          });
+        }
       }
     }
 
-    return { favoriteApps: enabled, moreApps: available };
-  }, [role, enabledModules, isAdmin]);
+    return { favoriteApps: [...platformApps, ...enabled], moreApps: available };
+  }, [role, enabledModules, isAdmin, isPlatformAdmin, platformRoles]);
 
   return (
     <header className="sticky top-0 z-40 flex h-[52px] w-full items-center justify-between border-b border-gray-200 bg-white px-6 shadow-xs">
@@ -130,13 +175,82 @@ export function TopBar({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Link href="/logs" title="Activity" aria-label="Activity" className="inline-flex size-7 items-center justify-center rounded-md border border-transparent text-gray-600 transition-colors hover:border-gray-200 hover:bg-gray-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <Icon name="notifications" size={16} />
-        </Link>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className="inline-flex size-8 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-600 transition-colors hover:bg-gray-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+            aria-label="Notifications"
+          >
+            <BellIcon className="size-4" aria-hidden="true" />
+            <span className="sr-only">Notifications</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="w-[min(22rem,calc(100vw-1.5rem))] border border-gray-200 bg-white p-0 text-on-surface shadow-md ring-0"
+          >
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className="flex items-center justify-between px-4 py-3 text-sm font-semibold">
+                <span>Notifications</span>
+                {notifications.length > 0 ? (
+                  <span className="text-xs font-normal text-on-surface-variant">
+                    {notifications.length} recent
+                  </span>
+                ) : null}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="bg-gray-200" />
+              {notifications.length ? (
+                <div className="max-h-80 overflow-y-auto py-1">
+                  {notifications.map((notification) => (
+                    <DropdownMenuItem
+                      key={notification.id}
+                      render={<Link href={notification.href} />}
+                      className="flex items-start gap-3 whitespace-normal px-4 py-3"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`mt-1.5 size-2 shrink-0 rounded-full ${
+                          notification.severity === "critical"
+                            ? "bg-error"
+                            : notification.severity === "warning"
+                              ? "bg-warning"
+                              : "bg-primary"
+                        }`}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col gap-1">
+                        <span className="line-clamp-2 text-sm font-medium leading-snug">
+                          {notification.title}
+                        </span>
+                        <span className="text-xs text-on-surface-variant">
+                          {notification.detail} · {notification.timeLabel}
+                        </span>
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center gap-2 px-5 py-8 text-center">
+                  <BellIcon className="size-6 text-gray-400" aria-hidden="true" />
+                  <p className="text-sm font-medium text-on-surface">You’re all caught up</p>
+                  <p className="text-xs text-on-surface-variant">New activity will appear here.</p>
+                </div>
+              )}
+              {activityHref ? (
+                <>
+                  <DropdownMenuSeparator className="bg-gray-200" />
+                  <DropdownMenuItem render={<Link href={activityHref} />} className="justify-center py-2.5 text-sm font-medium text-primary">
+                    View activity
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <AppLauncher
           favorites={favoriteApps}
           more={moreApps}
-          manageHref={roleCan(role, ["owner", "admin"]) ? "/workspace" : "/settings"}
+          title={isPlatformAdmin ? (role ? "Platform areas and modules" : "Platform areas") : "Your modules"}
+          moreTitle={isPlatformAdmin ? undefined : "Available modules"}
+          manageHref={isAdmin ? "/workspace" : null}
         />
         <Link href="/ai" className="hidden h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-on-primary-fixed-variant focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:flex">
           <Icon name="psychology" size={16} />

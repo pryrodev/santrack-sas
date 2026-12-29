@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { getCompanySummary, getPlatformBillingData, getPlatformContext, getPlatformModuleData, getPlatformSupportQueue } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Platform Overview — SANTRACK" };
+export const metadata = { title: "Overview — SANTRACK" };
 
 export default async function PlatformPage() {
   const context = await getPlatformContext();
@@ -33,7 +33,7 @@ export default async function PlatformPage() {
     <main className="mx-auto flex w-full max-w-container-max flex-col gap-6 bg-card p-md md:p-lg">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Platform overview</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Overview</h1>
           <p className="text-sm text-muted-foreground">Monitor companies, subscriptions, modules, and support across SANTRACK.</p>
         </div>
       </header>

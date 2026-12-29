@@ -175,20 +175,21 @@ export async function updateProduct(productId: string, formData: FormData) {
 }
 
 /** Permanently deletes a product (cascades inventory + movements). */
-export async function deleteProduct(productId: string) {
+export async function deleteProduct(productId: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const org = await getActiveOrg();
-  if (!org) redirect("/login");
-  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) fail("You don't have permission to manage products.");
-  if (!hasWorkspaceModule(org, "inventory_management")) fail("Inventory Management is not enabled for this workspace.");
+  if (!org) return { ok: false, error: "You are not signed in." };
+  if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage products." };
+  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("products")
     .delete()
     .eq("organization_id", org.orgId)
     .eq("id", productId);
+  if (error) return { ok: false, error: error.message };
 
   revalidatePath("/products");
   revalidatePath("/dashboard");
   revalidatePath("/warehouse");
-  redirect("/products");
+  return { ok: true };
 }

@@ -89,6 +89,9 @@ Use `StatCards` (`web/src/components/StatCards.tsx`) for KPI snapshots and group
 - Prefer the installed ReUI `Table` primitives (`web/src/components/ui/table.tsx`) and the `c-table-11` pattern (`web/src/components/examples/c-table-11.tsx`) with shared `StatusBadge` pills and row action `DropdownMenu`.
 - Use `gray-200` row dividers and `13px–14px` body sizing matching the universal typography scale.
 - Shared data tables use a rounded outer frame and a distinct inner table surface: `overflow-hidden rounded-lg border border-gray-200 bg-white`. Keep the header, rows, empty state, and pagination inside this bordered surface.
+- Every row action must show clear hover and keyboard-focus feedback. Icon-only actions need a visible hover surface and icon-color change, plus a visible focus ring; a cursor change or tooltip alone is not enough. Use `transition-colors` for the color feedback and keep destructive actions on destructive semantic tokens.
+- Route destructive actions through the shared `HoldToDelete` component. Its `AlertDialog` explains the consequence, then requires a one-second hold on the destructive action; keyboard and assistive-technology activation is supported after the dialog opens. Do not use `window.confirm` or add page-specific delete dialogs.
+- The confirm control inside `HoldToDelete` uses a solid `bg-destructive` surface with white text and a destructive-token hover/focus treatment, so the final delete action is immediately recognizable.
 
 ### Status badges
 

@@ -6,9 +6,12 @@ import { SettingsTabs } from "./SettingsTabs";
 
 export const metadata = { title: "System Settings — SANTRACK" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab: requestedTab } = await searchParams;
   const [org, platformContext] = await Promise.all([getActiveOrg(), getPlatformContext()]);
-  const profile = org ? await getProfile(org.userId) : { fullName: null, avatarUrl: null };
+  const profile = platformContext.userId
+    ? await getProfile(platformContext.userId)
+    : { fullName: null, avatarUrl: null };
   const canManage = org?.role === "owner" || org?.role === "admin";
   const canManagePlatformSettings = hasPlatformPermission(platformContext.roles, "settings.manage");
   const canReadPlatformAdmins = hasPlatformPermission(platformContext.roles, "platform_admins.read");
@@ -22,7 +25,9 @@ export default async function SettingsPage() {
       <div className="mb-lg max-w-container-max mx-auto">
         <h1 className="font-headline-xl text-headline-xl text-on-surface">Settings</h1>
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">
-          Manage your profile, workspace preferences and organizational data.
+          {platformContext.isPlatformAdmin
+            ? "Manage your SANTRACK account and system configuration."
+            : "Manage your profile, workspace preferences and organizational data."}
         </p>
       </div>
 
@@ -34,6 +39,15 @@ export default async function SettingsPage() {
           platformSettings={platformSettings}
           platformAdmins={platformAdmins}
           canManagePlatformAdmins={hasPlatformPermission(platformContext.roles, "platform_admins.manage")}
+          initialTab={
+            requestedTab === "roles" && canReadPlatformAdmins && platformAdmins
+              ? "roles"
+              : requestedTab === "system" && canManagePlatformSettings && platformSettings
+                ? "system"
+                : canManagePlatformSettings
+                  ? "system"
+                  : "profile"
+          }
         />
       </div>
     </div>

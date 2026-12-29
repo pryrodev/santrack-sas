@@ -41,10 +41,10 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
 
   return (
     <div className="flex flex-col gap-5">
-      <SettingsCard title="Platform identity" subtitle="Names and contact details used across the service.">
+      <SettingsCard title="SANTRACK identity" subtitle="Service name and support contact details.">
         <div className="grid gap-lg p-lg md:grid-cols-2">
           <label className="grid gap-2 font-body-md text-body-md font-medium">
-            Platform name
+            Service name
             <Input value={settings.platformName} onChange={(event) => update("platformName", event.target.value)} maxLength={80} />
           </label>
           <label className="grid gap-2 font-body-md text-body-md font-medium">
@@ -55,7 +55,7 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
       </SettingsCard>
 
       <div className="grid gap-lg xl:grid-cols-2">
-        <SettingsCard title="Workspace registration" subtitle="Control whether new customers can create a workspace.">
+        <SettingsCard title="Workspace sign-up" subtitle="Control whether new businesses can register.">
           <div className="flex items-center justify-between gap-4 p-lg">
             <div>
               <p className="font-body-md text-body-md font-medium text-on-surface">Allow workspace signups</p>
@@ -70,11 +70,11 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
 
         </SettingsCard>
 
-        <SettingsCard title="Maintenance mode" subtitle="Temporarily block workspace use while platform work is in progress.">
+        <SettingsCard title="Maintenance mode" subtitle="Temporarily pause workspace access during system work.">
           <div className="flex items-center justify-between gap-4 p-lg">
             <div>
               <p className="font-body-md text-body-md font-medium text-on-surface">Enable maintenance mode</p>
-              <p className="font-body-sm text-body-sm text-on-surface-variant">Platform administrators retain access.</p>
+              <p className="font-body-sm text-body-sm text-on-surface-variant">System administrators retain access.</p>
             </div>
             <Checkbox
               checked={settings.maintenanceMode}
@@ -85,7 +85,7 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
         </SettingsCard>
       </div>
 
-      <SettingsCard title="Default trial length" subtitle="Applied when a platform admin creates a new company subscription.">
+      <SettingsCard title="Default trial length" subtitle="Applied to new company subscriptions.">
         <div className="flex flex-wrap items-end gap-3 p-lg">
           <label className="grid max-w-xs flex-1 gap-2 font-body-md text-body-md font-medium">
             Trial days

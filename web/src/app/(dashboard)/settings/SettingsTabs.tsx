@@ -9,12 +9,7 @@ import { PlatformAdmins } from "@/features/platform/admins/PlatformAdmins";
 import { PlatformSettingsForm } from "@/features/platform/settings/PlatformSettingsForm";
 import type { PlatformAdminRow, PlatformSettings } from "@/lib/admin/data";
 
-type Tab = "profile" | "workspace" | "preferences" | "platform" | "roles";
-const TABS: { key: Exclude<Tab, "platform">; icon: string; label: string }[] = [
-  { key: "profile", icon: "person", label: "Profile" },
-  { key: "workspace", icon: "tune", label: "Workspace" },
-  { key: "preferences", icon: "palette", label: "Preferences" },
-];
+type Tab = "profile" | "workspace" | "preferences" | "system" | "roles";
 
 export function SettingsTabs({
   org,
@@ -23,6 +18,7 @@ export function SettingsTabs({
   platformSettings,
   platformAdmins,
   canManagePlatformAdmins,
+  initialTab,
 }: {
   org: { name: string; currency: string; taxRate: number; role: string } | null;
   profile: { name: string; avatarUrl: string | null };
@@ -30,54 +26,53 @@ export function SettingsTabs({
   platformSettings: PlatformSettings | null;
   platformAdmins: PlatformAdminRow[] | null;
   canManagePlatformAdmins: boolean;
+  initialTab: Tab;
 }) {
-  const [tab, setTab] = useState<Tab>("profile");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const tabs: { key: Tab; icon: string; label: string }[] = [
-    ...TABS,
-    ...(platformSettings ? [{ key: "platform" as const, icon: "settings", label: "Platform" }] : []),
-    ...(platformAdmins ? [{ key: "roles" as const, icon: "manage_accounts", label: "Roles" }] : []),
+    { key: "profile", icon: "person", label: "Profile" },
+    ...(org ? [{ key: "workspace" as const, icon: "tune", label: "Workspace" }] : []),
+    ...(org ? [{ key: "preferences" as const, icon: "palette", label: "Preferences" }] : []),
+    ...(platformSettings ? [{ key: "system" as const, icon: "settings", label: "System" }] : []),
+    ...(platformAdmins ? [{ key: "roles" as const, icon: "manage_accounts", label: "Admin roles" }] : []),
   ];
 
   return (
     <div className="grid grid-cols-1 items-start gap-md lg:grid-cols-12 lg:gap-lg">
-      {/* Nav */}
       <div className="lg:col-span-3 lg:sticky lg:top-6">
-        <nav className="flex gap-1.5 overflow-x-auto no-scrollbar lg:flex-col">
-          {tabs.map((t) => (
+        <nav aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto no-scrollbar lg:flex-col">
+          {tabs.map((item) => (
             <button
-              key={t.key}
-              onClick={() => setTab(t.key)}
-              className={`flex items-center gap-sm rounded-xl px-sm py-2 font-body-md text-body-md transition-colors whitespace-nowrap ${tab === t.key ? "border border-outline-variant/30 bg-surface text-primary shadow-xs font-medium" : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"}`}
+              key={item.key}
+              type="button"
+              aria-current={tab === item.key ? "page" : undefined}
+              onClick={() => setTab(item.key)}
+              className={`flex items-center gap-sm rounded-xl px-sm py-2 font-body-md text-body-md transition-colors whitespace-nowrap ${tab === item.key ? "border border-outline-variant/30 bg-surface text-primary shadow-xs font-medium" : "border border-transparent text-on-surface-variant hover:bg-surface-container hover:text-on-surface"}`}
             >
-              <Icon name={t.icon} filled={tab === t.key} className={tab === t.key ? "text-primary" : ""} />
-              {t.label}
+              <Icon name={item.icon} filled={tab === item.key} className={tab === item.key ? "text-primary" : ""} />
+              {item.label}
             </button>
           ))}
         </nav>
       </div>
 
-      {/* Content */}
-      <div className="lg:col-span-9 space-y-xl">
+      <div className="flex min-w-0 flex-col gap-xl lg:col-span-9">
         {tab === "profile" && (
-          <SettingsCard title="Your Profile" subtitle="How you appear across the workspace.">
+          <SettingsCard title="Your Profile" subtitle={org ? "How you appear across the workspace." : "Your SANTRACK account details."}>
             <ProfileForm name={profile.name} avatarUrl={profile.avatarUrl} />
           </SettingsCard>
         )}
 
-        {tab === "workspace" && (
+        {tab === "workspace" && org && (
           <>
             <SettingsCard title="General Information" subtitle={`Configure your organization.${!canManage ? " Only owners and admins can edit these." : ""}`}>
-              {org ? (
-                <SettingsForm name={org.name} currency={org.currency} taxRate={org.taxRate} canManage={canManage} />
-              ) : (
-                <div className="p-lg text-on-surface-variant font-body-sm text-body-sm">Sign in to manage settings.</div>
-              )}
+              <SettingsForm name={org.name} currency={org.currency} taxRate={org.taxRate} canManage={canManage} />
             </SettingsCard>
             <SettingsCard title="Workspace" subtitle="Your current plan and identifiers.">
               <div className="p-lg grid grid-cols-1 md:grid-cols-3 gap-lg">
-                <Fact icon="badge" label="Your Role" value={org?.role ?? "—"} />
-                <Fact icon="payments" label="Currency" value={org?.currency ?? "—"} />
-                <Fact icon="percent" label="Tax Rate" value={org ? `${org.taxRate}%` : "—"} />
+                <Fact icon="badge" label="Your Role" value={org.role} />
+                <Fact icon="payments" label="Currency" value={org.currency} />
+                <Fact icon="percent" label="Tax Rate" value={`${org.taxRate}%`} />
               </div>
             </SettingsCard>
           </>
@@ -85,7 +80,7 @@ export function SettingsTabs({
 
         {tab === "preferences" && (
           <SettingsCard title="Preferences" subtitle="Appearance and notification preferences (saved on this device).">
-            <div className="p-lg space-y-md">
+            <div className="p-lg flex flex-col gap-md">
               <PrefRow icon="dark_mode" title="Theme" desc="Follows your system light/dark setting automatically." control={<span className="font-label-md text-label-md text-on-surface-variant">System</span>} />
               <PrefToggle icon="notifications" title="Low-stock alerts" desc="Highlight products that need reordering." defaultOn />
               <PrefToggle icon="mail" title="Email summaries" desc="Requires connecting an email service." disabled />
@@ -94,15 +89,13 @@ export function SettingsTabs({
           </SettingsCard>
         )}
 
-        {tab === "platform" ? (
-          <div className="flex flex-col gap-xl">
-            {platformSettings ? <PlatformSettingsForm initialSettings={platformSettings} /> : null}
-          </div>
-        ) : null}
+        {tab === "system" && platformSettings && (
+          <PlatformSettingsForm initialSettings={platformSettings} />
+        )}
 
-        {tab === "roles" && platformAdmins ? (
+        {tab === "roles" && platformAdmins && (
           <PlatformAdmins admins={platformAdmins} canManage={canManagePlatformAdmins} />
-        ) : null}
+        )}
       </div>
     </div>
   );
@@ -119,6 +112,7 @@ function Fact({ icon, label, value }: { icon: string; label: string; value: stri
     </div>
   );
 }
+
 function PrefRow({ icon, title, desc, control }: { icon: string; title: string; desc: string; control: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 border border-outline-variant/40 rounded-xl p-md bg-surface-bright">
@@ -130,11 +124,12 @@ function PrefRow({ icon, title, desc, control }: { icon: string; title: string; 
     </div>
   );
 }
+
 function PrefToggle({ icon, title, desc, defaultOn, disabled }: { icon: string; title: string; desc: string; defaultOn?: boolean; disabled?: boolean }) {
   const [on, setOn] = useState(!!defaultOn);
   return (
     <PrefRow icon={icon} title={title} desc={desc} control={
-      <button type="button" disabled={disabled} onClick={() => setOn((v) => !v)} className={`relative w-11 h-6 rounded-full transition-colors ${on && !disabled ? "bg-primary" : "bg-surface-variant"} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}>
+      <button type="button" disabled={disabled} onClick={() => setOn((value) => !value)} className={`relative w-11 h-6 rounded-full transition-colors ${on && !disabled ? "bg-primary" : "bg-surface-variant"} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}>
         <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow-xs transition-transform ${on && !disabled ? "translate-x-5" : ""}`} />
       </button>
     } />

@@ -16,7 +16,7 @@ export default async function PlatformAuditPage() {
           <h1 className="text-xl font-semibold">Audit access required</h1>
           <p className="mt-2 text-sm text-muted-foreground">Ask a platform super admin to grant the audit role.</p>
           <Button nativeButton={false} render={<Link href="/platform" />} variant="outline" className="mt-5">
-            <Icon name="arrow_back" size={16} /> Back to Platform Console
+            <Icon name="arrow_back" size={16} /> Back to Console
           </Button>
         </div>
       </main>
@@ -31,11 +31,8 @@ export default async function PlatformAuditPage() {
           <h1 className="font-headline-xl text-headline-xl text-on-surface">Audit</h1>
           <p className="mt-1 text-sm text-muted-foreground">Review recent security and data activity across company workspaces.</p>
         </div>
-        <Button nativeButton={false} render={<Link href="/platform" />} variant="outline">
-          <Icon name="arrow_back" size={16} /> Platform Console
-        </Button>
       </div>
-      <PlatformAudit events={events} />
+      <PlatformAudit events={events} canDelete={hasPlatformPermission(context.roles, "audit_logs.manage")} />
     </main>
   );
 }

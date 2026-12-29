@@ -1,23 +1,24 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { Button } from "@/components/ui/button";
+import { HoldToDelete } from "@/components/HoldToDelete";
 
-export function DeleteProductButton({ action }: { action: () => void | Promise<void> }) {
+export function DeleteProductButton({ action }: { action: () => Promise<{ ok: true } | { ok: false; error: string }> }) {
+  const router = useRouter();
   return (
-    <form
+    <HoldToDelete
+      trigger={
+        <Button type="button" variant="destructive" size="sm">
+          <Icon name="delete" size={18} /> Delete product
+        </Button>
+      }
+      title="Delete this product?"
+      description="This permanently removes the product and its stock history."
       action={action}
-      onSubmit={(e) => {
-        if (!window.confirm("Delete this product? This permanently removes it and its stock history.")) {
-          e.preventDefault();
-        }
-      }}
-    >
-      <button
-        type="submit"
-        className="px-md py-sm rounded-sm border border-error/40 text-error hover:bg-error-container/40 transition-colors font-label-md text-label-md flex items-center gap-xs"
-      >
-        <Icon name="delete" size={18} /> Delete
-      </button>
-    </form>
+      onDeleted={() => router.push("/products")}
+      successMessage="Product deleted."
+    />
   );
 }

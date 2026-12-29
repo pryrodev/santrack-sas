@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import type { UserRole } from "@/lib/supabase/database.types";
 import type { PlatformRole } from "@/lib/admin/permissions";
+import type { TopBarNotification } from "./TopBar";
 
 /**
  * Fixed-fluid application chrome: a 248px fixed sidebar (drawer on mobile) plus a
@@ -22,6 +23,8 @@ export function AppShell({
   userEmail,
   avatarUrl = null,
   role,
+  notifications = [],
+  activityHref,
 }: {
   children: React.ReactNode;
   isPlatformAdmin?: boolean;
@@ -33,6 +36,8 @@ export function AppShell({
   userEmail?: string | null;
   avatarUrl?: string | null;
   role?: UserRole;
+  notifications?: TopBarNotification[];
+  activityHref?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -59,7 +64,7 @@ export function AppShell({
       )}
 
       <div className="flex-1 md:ml-[248px] min-w-0 flex flex-col bg-white">
-        <TopBar onMenu={() => setOpen((current) => !current)} menuOpen={open} userName={userName} userEmail={userEmail} avatarUrl={avatarUrl} role={role} enabledModules={enabledModules} />
+        <TopBar onMenu={() => setOpen((current) => !current)} menuOpen={open} userName={userName} userEmail={userEmail} avatarUrl={avatarUrl} role={role} enabledModules={enabledModules} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} notifications={notifications} activityHref={activityHref} />
         {children}
       </div>
     </div>

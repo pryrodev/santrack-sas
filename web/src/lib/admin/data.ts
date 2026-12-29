@@ -212,6 +212,9 @@ export type PlatformAdminRow = {
 
 export type PlatformAuditRow = {
   id: string;
+  platformEventId: string | null;
+  targetId: string | null;
+  targetType: string;
   organizationId: string;
   company: string;
   user: string;
@@ -629,6 +632,9 @@ export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRo
   return [
     ...events.map((event) => ({
       id: `workspace-${event.id}`,
+      platformEventId: null,
+      targetId: event.organization_id,
+      targetType: "workspace_activity",
       organizationId: event.organization_id,
       company: companyNames.get(event.organization_id) ?? "Unknown company",
       user: event.user_id ? userNames.get(event.user_id) ?? "User" : "System",
@@ -639,6 +645,9 @@ export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRo
     })),
     ...platformEvents.map((event) => ({
       id: `platform-${event.id}`,
+      platformEventId: event.id,
+      targetId: event.target_id,
+      targetType: event.target_type,
       organizationId: event.target_type === "company" ? event.target_id ?? "" : "",
       company: event.target_type === "company" && event.target_id
         ? companyNames.get(event.target_id) ?? "Unknown company"
