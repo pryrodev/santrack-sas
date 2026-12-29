@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { Donut } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
@@ -22,6 +22,13 @@ export default async function InventoryReportPage() {
   const out = products.filter((p) => p.status === "out");
   const inStock = products.filter((p) => p.status === "in");
   const deadStock = products.filter((p) => p.qty > 0 && !soldSkus.has(p.sku));
+  const statCards: StatCardData[] = [
+    { id: "products", label: "Products", value: products.length.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "units-on-hand", label: "Units on Hand", value: totalUnits.toLocaleString(), icon: <Icon name="functions" size={18} />, tone: "neutral" },
+    { id: "inventory-value", label: "Inventory Value", value: compactMoney(value, currency), icon: <Icon name="savings" size={18} />, tone: "positive" },
+    { id: "low-stock", label: "Low Stock", value: low.length.toLocaleString(), icon: <Icon name="warning" size={18} />, tone: low.length ? "warning" : "positive" },
+    { id: "out-of-stock", label: "Out of Stock", value: out.length.toLocaleString(), icon: <Icon name="production_quantity_limits" size={18} />, tone: out.length ? "negative" : "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -30,12 +37,8 @@ export default async function InventoryReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Stock levels, valuation, dead stock and reorder alerts.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-md mb-lg">
-        <Kpi label="Products" value={String(products.length)} icon="inventory_2" tone="neutral" />
-        <Kpi label="Units on Hand" value={totalUnits.toLocaleString()} icon="functions" tone="neutral" />
-        <Kpi label="Inventory Value" value={compactMoney(value, currency)} icon="savings" tone="positive" />
-        <Kpi label="Low Stock" value={String(low.length)} icon="warning" tone={low.length ? "warning" : "positive"} />
-        <Kpi label="Out of Stock" value={String(out.length)} icon="production_quantity_limits" tone={out.length ? "negative" : "positive"} />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg mb-lg">

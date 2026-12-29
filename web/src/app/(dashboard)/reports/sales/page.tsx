@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, Donut } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
@@ -15,6 +15,18 @@ export default async function SalesReportPage() {
   const currency = org?.currency ?? "USD";
   if (!org) return <div className="p-xl text-center text-on-surface-variant">Sign in to view sales reports.</div>;
   const s = await getSalesAnalytics(org.orgId);
+  const periodStats: StatCardData[] = [
+    { id: "today", label: "Today", value: money(s.today, currency), icon: <Icon name="today" size={18} />, tone: "positive" },
+    { id: "week", label: "This Week", value: money(s.week, currency), icon: <Icon name="date_range" size={18} />, tone: "neutral" },
+    { id: "month", label: "This Month", value: money(s.month, currency), icon: <Icon name="calendar_month" size={18} />, tone: "neutral" },
+    { id: "year", label: "This Year", value: compactMoney(s.year, currency), icon: <Icon name="event" size={18} />, tone: "neutral" },
+  ];
+  const performanceStats: StatCardData[] = [
+    { id: "revenue", label: "Total Revenue", value: compactMoney(s.revenue, currency), description: `${s.orders} orders`, icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "average-order", label: "Avg Order Value", value: money(s.avgOrder, currency), icon: <Icon name="shopping_bag" size={18} />, tone: "neutral" },
+    { id: "discounts", label: "Discounts", value: money(s.discounts, currency), icon: <Icon name="percent" size={18} />, tone: "warning" },
+    { id: "returns", label: "Returns", value: money(s.returns.value, currency), description: `${s.returns.count} refunded`, icon: <Icon name="keyboard_return" size={18} />, tone: s.returns.value > 0 ? "negative" : "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -23,18 +35,9 @@ export default async function SalesReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Sales performance by period, product, category and payment method.</p>
       </div>
 
-      {/* Period totals */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Today" value={money(s.today, currency)} icon="today" tone="positive" />
-        <Kpi label="This Week" value={money(s.week, currency)} icon="date_range" tone="neutral" />
-        <Kpi label="This Month" value={money(s.month, currency)} icon="calendar_month" tone="neutral" />
-        <Kpi label="This Year" value={compactMoney(s.year, currency)} icon="event" tone="neutral" />
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Revenue" value={compactMoney(s.revenue, currency)} icon="payments" tone="positive" sub={`${s.orders} orders`} />
-        <Kpi label="Avg Order Value" value={money(s.avgOrder, currency)} icon="shopping_bag" tone="neutral" />
-        <Kpi label="Discounts" value={money(s.discounts, currency)} icon="percent" tone="warning" />
-        <Kpi label="Returns" value={money(s.returns.value, currency)} icon="keyboard_return" tone={s.returns.value > 0 ? "negative" : "neutral"} sub={`${s.returns.count} refunded`} />
+      <div className="space-y-md mb-lg">
+        <StatCards items={periodStats} orientation="horizontal" />
+        <StatCards items={performanceStats} orientation="horizontal" />
       </div>
 
       {/* Trend */}

@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, Donut } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -19,6 +19,12 @@ export default async function ExpensesPage() {
   if (!a) return <div className="p-xl text-center text-on-surface-variant">Sign in to view expenses.</div>;
 
   const zeros = a.months.map(() => 0);
+  const statCards: StatCardData[] = [
+    { id: "total-expenses", label: "Total Expenses", value: compactMoney(a.total, currency), icon: <Icon name="receipt_long" size={18} />, tone: "warning" },
+    { id: "this-month", label: "This Month", value: money(a.thisMonth, currency), icon: <Icon name="calendar_month" size={18} />, tone: "neutral" },
+    { id: "last-month", label: "Last Month", value: money(a.lastMonth, currency), icon: <Icon name="history" size={18} />, tone: "neutral" },
+    { id: "mom-change", label: "MoM Change", value: `${a.change > 0 ? "+" : ""}${a.change}%`, description: "vs last month", icon: <Icon name={a.change > 0 ? "trending_up" : "trending_down"} size={18} />, tone: a.change > 0 ? "negative" : "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -30,17 +36,8 @@ export default async function ExpensesPage() {
         <RecordTransactionDialog defaultType="expense" triggerLabel="Record Expense" />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Expenses" value={compactMoney(a.total, currency)} icon="receipt_long" tone="warning" />
-        <Kpi label="This Month" value={money(a.thisMonth, currency)} icon="calendar_month" tone="neutral" />
-        <Kpi label="Last Month" value={money(a.lastMonth, currency)} icon="history" tone="neutral" />
-        <Kpi
-          label="MoM Change"
-          value={`${a.change > 0 ? "+" : ""}${a.change}%`}
-          icon={a.change > 0 ? "trending_up" : "trending_down"}
-          tone={a.change > 0 ? "negative" : "positive"}
-          sub="vs last month"
-        />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">

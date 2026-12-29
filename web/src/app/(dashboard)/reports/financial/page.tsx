@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -22,6 +22,12 @@ export default async function FinancialReportPage() {
   const supabase = await createClient();
   const { data: taxRows } = await supabase.from("sales_orders").select("tax, status").eq("organization_id", org.orgId);
   const tax = (taxRows ?? []).filter((r) => r.status !== "cancelled").reduce((a, r) => a + (r.tax ?? 0), 0);
+  const statCards: StatCardData[] = [
+    { id: "revenue", label: "Revenue", value: compactMoney(s.revenue, currency), icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "expenses", label: "Expenses", value: compactMoney(s.expenses, currency), icon: <Icon name="receipt_long" size={18} />, tone: "warning" },
+    { id: "net-profit", label: "Net Profit", value: compactMoney(s.netProfit, currency), description: `${Math.round(pl.netMargin)}% margin`, icon: <Icon name="account_balance_wallet" size={18} />, tone: s.netProfit >= 0 ? "positive" : "negative" },
+    { id: "tax-collected", label: "Tax Collected", value: compactMoney(tax, currency), icon: <Icon name="percent" size={18} />, tone: "neutral" },
+  ];
 
   const plRows = [
     { label: "Revenue", value: pl.revenue, tone: "pos" as const },
@@ -43,11 +49,8 @@ export default async function FinancialReportPage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Revenue" value={compactMoney(s.revenue, currency)} icon="payments" tone="positive" />
-        <Kpi label="Expenses" value={compactMoney(s.expenses, currency)} icon="receipt_long" tone="warning" />
-        <Kpi label="Net Profit" value={compactMoney(s.netProfit, currency)} icon="account_balance_wallet" tone={s.netProfit >= 0 ? "positive" : "negative"} sub={`${Math.round(pl.netMargin)}% margin`} />
-        <Kpi label="Tax Collected" value={compactMoney(tax, currency)} icon="percent" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">

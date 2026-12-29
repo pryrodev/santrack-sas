@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getWarehousesWithStats, getMembers, compactMoney } from "@/lib/data";
@@ -18,6 +18,29 @@ export default async function WorkspacePage() {
   const regions = new Set(
     warehouses.map((w) => (w.location ?? "").split(",").pop()?.trim()).filter(Boolean),
   ).size;
+  const statCards: StatCardData[] = [
+    {
+      id: "total-branches",
+      label: "Total Branches",
+      value: warehouses.length.toLocaleString(),
+      icon: <Icon name="storefront" size={18} />,
+      tone: "neutral",
+    },
+    {
+      id: "active-personnel",
+      label: "Active Personnel",
+      value: members.length.toLocaleString(),
+      icon: <Icon name="groups" size={18} />,
+      tone: "positive",
+    },
+    {
+      id: "regions",
+      label: "Regions",
+      value: Math.max(regions, warehouses.length ? 1 : 0).toLocaleString(),
+      icon: <Icon name="language" size={18} />,
+      tone: "neutral",
+    },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-gutter max-w-container-max w-full mx-auto pb-xl">
@@ -46,11 +69,7 @@ export default async function WorkspacePage() {
         {/* Left */}
         <div className="lg:col-span-8 flex flex-col gap-gutter">
           {/* Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
-            <Kpi icon="storefront" tone="neutral" label="Total Branches" value={String(warehouses.length)} />
-            <Kpi icon="groups" tone="positive" label="Active Personnel" value={String(members.length)} />
-            <Kpi icon="language" tone="neutral" label="Regions" value={String(Math.max(regions, warehouses.length ? 1 : 0))} />
-          </div>
+          <StatCards items={statCards} orientation="horizontal" />
 
           {/* Branches */}
           <div className="bg-surface-container-lowest border border-surface-variant rounded-xl flex flex-col overflow-hidden relative">

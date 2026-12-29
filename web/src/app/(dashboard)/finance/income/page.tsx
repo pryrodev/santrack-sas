@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { TrendLine, Donut } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -17,6 +17,12 @@ export default async function IncomePage() {
   const a = raw ? incomeAnalytics(raw) : null;
 
   if (!a) return <div className="p-xl text-center text-on-surface-variant">Sign in to view income.</div>;
+  const statCards: StatCardData[] = [
+    { id: "total-income", label: "Total Income", value: compactMoney(a.total, currency), icon: <Icon name="trending_up" size={18} />, tone: "positive" },
+    { id: "today", label: "Today", value: money(a.today, currency), icon: <Icon name="today" size={18} />, tone: "neutral" },
+    { id: "this-week", label: "This Week", value: money(a.week, currency), icon: <Icon name="date_range" size={18} />, tone: "neutral" },
+    { id: "this-month", label: "This Month", value: money(a.month, currency), icon: <Icon name="calendar_month" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -28,11 +34,8 @@ export default async function IncomePage() {
         <RecordTransactionDialog defaultType="income" triggerLabel="Add Income" />
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Income" value={compactMoney(a.total, currency)} icon="trending_up" tone="positive" />
-        <Kpi label="Today" value={money(a.today, currency)} icon="today" tone="neutral" />
-        <Kpi label="This Week" value={money(a.week, currency)} icon="date_range" tone="neutral" />
-        <Kpi label="This Month" value={money(a.month, currency)} icon="calendar_month" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">

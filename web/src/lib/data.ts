@@ -11,6 +11,7 @@ export type ProductRow = {
   id: string;
   name: string;
   sku: string;
+  barcode: string | null;
   price: number;
   category: string;
   brand: string;
@@ -25,6 +26,7 @@ type RawProduct = {
   id: string;
   name: string;
   sku: string;
+  barcode: string | null;
   retail_price: number;
   min_stock: number;
   image_url: string | null;
@@ -45,7 +47,7 @@ export async function getProductsWithStock(orgId: string): Promise<ProductRow[]>
   const { data } = await supabase
     .from("products")
     .select(
-      "id, name, sku, retail_price, min_stock, image_url, categories(name), brands(name), inventory_levels(quantity)",
+      "id, name, sku, barcode, retail_price, min_stock, image_url, categories(name), brands(name), inventory_levels(quantity)",
     )
     .eq("organization_id", orgId)
     .order("created_at", { ascending: true });
@@ -64,6 +66,7 @@ export async function getProductsWithStock(orgId: string): Promise<ProductRow[]>
       id: p.id,
       name: p.name,
       sku: p.sku,
+      barcode: p.barcode,
       price: p.retail_price,
       category: p.categories?.name ?? "—",
       brand: p.brands?.name ?? "—",

@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -29,6 +29,12 @@ export default async function CashFlowPage() {
 
   const combinedLabels = [...s.cashFlow.map((c) => c.label), ...forecastLabels];
   const combinedValues = [...s.cashFlow.map((c) => Math.round(c.cumulative)), ...forecast.map((v) => Math.round(v))];
+  const statCards: StatCardData[] = [
+    { id: "operating-cash-flow", label: "Operating Cash Flow", value: compactMoney(operating, currency), description: "last 6 months", icon: <Icon name="waterfall_chart" size={18} />, tone: operating >= 0 ? "positive" : "negative" },
+    { id: "cash-in", label: "Cash In", value: compactMoney(cashIn, currency), icon: <Icon name="south_west" size={18} />, tone: "positive" },
+    { id: "cash-out", label: "Cash Out", value: compactMoney(cashOut, currency), icon: <Icon name="north_east" size={18} />, tone: "warning" },
+    { id: "avg-monthly-net", label: "Avg Monthly Net", value: compactMoney(avgNet, currency), icon: <Icon name="insights" size={18} />, tone: avgNet >= 0 ? "positive" : "negative", trend: { direction: avgNet >= 0 ? "up" : "down", label: "forecast", tone: avgNet >= 0 ? "positive" : "negative" } },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -37,11 +43,8 @@ export default async function CashFlowPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Operating cash flow, trend and a simple 3-month forecast.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Operating Cash Flow" value={compactMoney(operating, currency)} icon="waterfall_chart" tone={operating >= 0 ? "positive" : "negative"} sub="last 6 months" />
-        <Kpi label="Cash In" value={compactMoney(cashIn, currency)} icon="south_west" tone="positive" />
-        <Kpi label="Cash Out" value={compactMoney(cashOut, currency)} icon="north_east" tone="warning" />
-        <Kpi label="Avg Monthly Net" value={compactMoney(avgNet, currency)} icon="insights" tone={avgNet >= 0 ? "positive" : "negative"} trend={{ dir: avgNet >= 0 ? "up" : "down", label: "forecast" }} />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg">

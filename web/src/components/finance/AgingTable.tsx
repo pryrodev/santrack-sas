@@ -1,5 +1,5 @@
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { money, compactMoney } from "@/lib/data";
 import type { AgingRow } from "@/lib/finance/data";
 
@@ -32,14 +32,42 @@ export function AgingView({
     amount: rows.filter((r) => r.bucket === b).reduce((s, r) => s + r.amount, 0),
     count: rows.filter((r) => r.bucket === b).length,
   }));
+  const statCards: StatCardData[] = [
+    {
+      id: "total-balance",
+      label: `Total ${action === "you owe" ? "Payable" : "Receivable"}`,
+      value: compactMoney(total, currency),
+      description: action,
+      icon: <Icon name="account_balance_wallet" size={18} />,
+      tone: total > 0 ? "warning" : "neutral",
+    },
+    {
+      id: "open-items",
+      label: "Open Items",
+      value: rows.length.toLocaleString(),
+      icon: <Icon name="list_alt" size={18} />,
+      tone: "neutral",
+    },
+    {
+      id: "overdue",
+      label: "Overdue",
+      value: compactMoney(overdue, currency),
+      icon: <Icon name="warning" size={18} />,
+      tone: overdue > 0 ? "negative" : "neutral",
+    },
+    {
+      id: "current",
+      label: "Current",
+      value: compactMoney(buckets[0].amount, currency),
+      icon: <Icon name="event_available" size={18} />,
+      tone: "positive",
+    },
+  ];
 
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label={`Total ${action === "you owe" ? "Payable" : "Receivable"}`} value={compactMoney(total, currency)} icon="account_balance_wallet" tone={total > 0 ? "warning" : "neutral"} sub={action} />
-        <Kpi label="Open Items" value={String(rows.length)} icon="list_alt" tone="neutral" />
-        <Kpi label="Overdue" value={compactMoney(overdue, currency)} icon="warning" tone={overdue > 0 ? "negative" : "neutral"} />
-        <Kpi label="Current" value={compactMoney(buckets[0].amount, currency)} icon="event_available" tone="positive" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Aging buckets */}

@@ -4,6 +4,14 @@ import type { Database } from "./database.types";
 
 type CookieToSet = { name: string; value: string; options?: CookieOptions };
 
+function getSupabasePublicKey() {
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!key) throw new Error("Missing Supabase public key environment variable.");
+  return key;
+}
+
 /**
  * Supabase client for Server Components, Route Handlers and Server Actions.
  * Reads/writes the auth session from Next's cookie store.
@@ -13,7 +21,7 @@ export async function createClient() {
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    getSupabasePublicKey(),
     {
       cookies: {
         getAll() {
