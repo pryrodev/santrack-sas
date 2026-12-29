@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { getActiveOrg } from "@/lib/org";
 import {
@@ -27,6 +28,10 @@ export default async function SalesReturnsPage() {
   // Customer returns restock inventory — recorded as positive "return" movements.
   const returns = movements.filter((m) => m.type === "return" && m.quantity > 0);
   const totalUnits = returns.reduce((s, m) => s + Math.abs(m.quantity), 0);
+  const statCards: StatCardData[] = [
+    { id: "return-events", label: "Return Events", value: returns.length.toLocaleString(), icon: <Icon name="keyboard_return" size={18} />, tone: "neutral" },
+    { id: "units-restocked", label: "Units Restocked", value: totalUnits.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -40,9 +45,8 @@ export default async function SalesReturnsPage() {
         <NewReturnDialog products={products} warehouses={warehouses} />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-md mb-lg">
-        <Kpi label="Return Events" value={returns.length.toLocaleString()} icon="keyboard_return" tone="neutral" />
-        <Kpi label="Units Restocked" value={totalUnits.toLocaleString()} icon="inventory_2" tone="positive" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden flex flex-col">

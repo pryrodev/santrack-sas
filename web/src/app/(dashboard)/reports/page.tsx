@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { TrendLine, RevenueExpenseBars } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
@@ -26,6 +26,16 @@ export default async function ExecutiveReportPage() {
   const revSeries = fin.months.map((m) => Math.round(m.income));
   const profitSeries = fin.months.map((m) => Math.round(m.income - m.expense));
   const margin = rep.revenue > 0 ? Math.round((fin.netProfit / rep.revenue) * 100) : 0;
+  const statCards: StatCardData[] = [
+    { id: "revenue", label: "Revenue", value: compactMoney(rep.revenue, currency), icon: <Icon name="payments" size={18} />, tone: "positive" },
+    { id: "profit", label: "Profit", value: compactMoney(fin.netProfit, currency), description: `${margin}% margin`, icon: <Icon name="account_balance_wallet" size={18} />, tone: fin.netProfit >= 0 ? "positive" : "negative" },
+    { id: "expenses", label: "Expenses", value: compactMoney(rep.expenses, currency), icon: <Icon name="receipt_long" size={18} />, tone: "warning" },
+    { id: "orders", label: "Orders", value: rep.orders.toLocaleString(), icon: <Icon name="shopping_bag" size={18} />, tone: "neutral" },
+    { id: "inventory", label: "Inventory", value: compactMoney(rep.inventoryValue, currency), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "customers", label: "Customers", value: cust.total.toLocaleString(), icon: <Icon name="groups" size={18} />, tone: "neutral" },
+    { id: "suppliers", label: "Suppliers", value: sup.total.toLocaleString(), icon: <Icon name="local_shipping" size={18} />, tone: "neutral" },
+    { id: "low-stock", label: "Low Stock", value: rep.lowStockCount.toLocaleString(), icon: <Icon name="warning" size={18} />, tone: rep.lowStockCount > 0 ? "negative" : "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -39,16 +49,8 @@ export default async function ExecutiveReportPage() {
         </Link>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-md mb-lg">
-        <Kpi label="Revenue" value={compactMoney(rep.revenue, currency)} icon="payments" tone="positive" />
-        <Kpi label="Profit" value={compactMoney(fin.netProfit, currency)} icon="account_balance_wallet" tone={fin.netProfit >= 0 ? "positive" : "negative"} sub={`${margin}%`} />
-        <Kpi label="Expenses" value={compactMoney(rep.expenses, currency)} icon="receipt_long" tone="warning" />
-        <Kpi label="Orders" value={String(rep.orders)} icon="shopping_bag" tone="neutral" />
-        <Kpi label="Inventory" value={compactMoney(rep.inventoryValue, currency)} icon="inventory_2" tone="neutral" />
-        <Kpi label="Customers" value={String(cust.total)} icon="groups" tone="neutral" />
-        <Kpi label="Suppliers" value={String(sup.total)} icon="local_shipping" tone="neutral" />
-        <Kpi label="Low Stock" value={String(rep.lowStockCount)} icon="warning" tone={rep.lowStockCount > 0 ? "negative" : "positive"} />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Trends */}

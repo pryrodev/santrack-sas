@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getActiveAccounts, type AccountLite } from "@/lib/accounts/data";
@@ -46,6 +46,12 @@ export default async function OrdersPage() {
   const due = orders.filter((o) => o.isDue);
   const dueTotal = due.reduce((s, o) => s + o.dueAmount, 0); // remaining balances
   const paidTotal = orders.reduce((s, o) => s + o.paidAmount, 0); // actually collected (incl. partials)
+  const statCards: StatCardData[] = [
+    { id: "total-orders", label: "Total Orders", value: orders.length.toLocaleString(), icon: <Icon name="receipt_long" size={18} />, tone: "neutral" },
+    { id: "due-orders", label: "Due Orders", value: due.length.toLocaleString(), icon: <Icon name="schedule" size={18} />, tone: due.length ? "warning" : "positive" },
+    { id: "amount-due", label: "Amount Due", value: money(dueTotal, currency), icon: <Icon name="account_balance_wallet" size={18} />, tone: dueTotal ? "warning" : "positive" },
+    { id: "collected", label: "Collected", value: money(paidTotal, currency), icon: <Icon name="paid" size={18} />, tone: "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -58,12 +64,8 @@ export default async function OrdersPage() {
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Orders" value={String(orders.length)} icon="receipt_long" tone="neutral" />
-        <Kpi label="Due Orders" value={String(due.length)} icon="schedule" tone={due.length ? "warning" : "positive"} />
-        <Kpi label="Amount Due" value={money(dueTotal, currency)} icon="account_balance_wallet" tone={dueTotal ? "warning" : "positive"} />
-        <Kpi label="Collected" value={money(paidTotal, currency)} icon="paid" tone="positive" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Due first, if any */}

@@ -36,6 +36,8 @@ export default async function PosPage() {
     id: p.id,
     name: p.name,
     sku: p.sku,
+    barcode: p.barcode,
+    category: p.category,
     price: p.price,
     status: p.status,
     imageUrl: p.imageUrl,
@@ -44,7 +46,7 @@ export default async function PosPage() {
   const canPay = org ? canSettlePayments(org.role) : false;
 
   return (
-    <div className="bg-background text-on-background h-screen flex flex-col overflow-hidden">
+    <div className="bg-background text-on-background h-[100dvh] flex flex-col overflow-hidden">
       {/* Top nav */}
       <nav className="sticky top-0 z-40 w-full bg-surface/90 backdrop-blur-md border-b border-outline-variant shadow-xs flex justify-between items-center h-16 px-gutter shrink-0">
         <div className="flex items-center gap-gutter">
@@ -56,19 +58,13 @@ export default async function PosPage() {
             <span className="text-primary font-semibold">Sales</span>
           </div>
         </div>
-        <div className="flex items-center gap-md">
-          <button className="font-label-md text-label-md text-primary bg-surface-container-low hover:bg-surface-container-high px-md py-xs rounded-full transition-colors hidden sm:block">
-            AI Assistant
-          </button>
-          <button className="text-on-surface-variant hover:text-primary transition-colors">
-            <Icon name="notifications" />
-          </button>
-          <button className="text-on-surface-variant hover:text-primary transition-colors">
-            <Icon name="apps" />
-          </button>
-          <div className="w-8 h-8 rounded-full border border-outline-variant bg-surface-container-high flex items-center justify-center text-on-surface-variant">
-            <Icon name="person" size={20} />
-          </div>
+        <div className="flex items-center gap-sm">
+          <Link href="/orders" className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant px-md py-xs font-label-md text-label-md text-on-surface transition-colors hover:bg-surface-container-low">
+            <Icon name="receipt_long" size={16} /> Orders
+          </Link>
+          <Link href="/dashboard" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-md py-xs font-label-md text-label-md text-on-primary transition-opacity hover:opacity-90">
+            Exit POS
+          </Link>
         </div>
       </nav>
 

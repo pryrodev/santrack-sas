@@ -57,7 +57,7 @@ The following describes the schema currently present in `20260809120000_platform
 | `sort_order` | Catalog display order |
 | `created_at` | Catalog record creation time |
 
-Catalog records are seeded by migration. The platform module screen displays the catalog and lets an authorized platform admin manage workspace assignments. Global catalog fields are not currently editable through that screen.
+Catalog records are seeded by migration. The platform module marketplace lets an authorized platform admin manage `available` and `default_enabled`, and manage workspace assignments. Module name, description, category, and ordering remain code/migration-managed.
 
 ### Current `organization_modules`
 
@@ -73,7 +73,8 @@ Catalog records are seeded by migration. The platform module screen displays the
 
 - Platform-created companies receive currently available modules whose `default_enabled` value is true.
 - Platform admins with module management permission can override enabled modules for an individual company. The current UI saves those assignments to `organization_modules`.
-- Workspace module access is read from the catalog and assignment rows. The workspace launcher shows modules available to the signed-in workspace role and enabled for that workspace.
+- `available` controls new assignments and inclusion in new-company defaults. Making a module unavailable does not revoke an existing workspace entitlement; an admin can still remove that entitlement from the workspace assignment dialog.
+- Workspace route access is based on the workspace's enabled assignment. The launcher shows enabled modules the signed-in workspace role can open, plus available modules that an authorized workspace owner/admin can manage.
 - Company creation does not yet collect a business profile or recommend a module set from business answers.
 - The current catalog has no persisted assignment source, lifecycle status, visibility, dependency graph, or module-specific limits.
 

@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { getSupplierAnalytics } from "@/lib/reports/data";
@@ -10,6 +11,13 @@ export default async function SupplierReportPage() {
   const currency = org?.currency ?? "USD";
   if (!org) return <div className="p-xl text-center text-on-surface-variant">Sign in to view supplier reports.</div>;
   const s = await getSupplierAnalytics(org.orgId);
+  const activeCount = s.ranking.filter((r) => r.orders > 0).length;
+  const statCards: StatCardData[] = [
+    { id: "suppliers", label: "Suppliers", value: s.total.toLocaleString(), icon: <Icon name="local_shipping" size={18} />, tone: "neutral" },
+    { id: "purchase-value", label: "Total Purchase Value", value: compactMoney(s.totalValue, currency), icon: <Icon name="shopping_cart" size={18} />, tone: "neutral" },
+    { id: "outstanding-bills", label: "Outstanding Bills", value: compactMoney(s.totalOutstanding, currency), icon: <Icon name="pending" size={18} />, tone: s.totalOutstanding ? "negative" : "positive" },
+    { id: "active", label: "Active", value: activeCount.toLocaleString(), description: "with orders", icon: <Icon name="check_circle" size={18} />, tone: "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -18,11 +26,8 @@ export default async function SupplierReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Supplier ranking, purchase value, delivery and outstanding bills.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Suppliers" value={String(s.total)} icon="local_shipping" tone="neutral" />
-        <Kpi label="Total Purchase Value" value={compactMoney(s.totalValue, currency)} icon="shopping_cart" tone="neutral" />
-        <Kpi label="Outstanding Bills" value={compactMoney(s.totalOutstanding, currency)} icon="pending" tone={s.totalOutstanding ? "negative" : "positive"} />
-        <Kpi label="Active" value={String(s.ranking.filter((r) => r.orders > 0).length)} icon="check_circle" tone="positive" sub="with orders" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">

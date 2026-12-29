@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type KeyboardEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { checkout, type CheckoutItem } from "@/lib/pos/actions";
 import { quickAddCustomer } from "@/lib/customers/actions";
@@ -9,16 +9,17 @@ export type CatalogItem = {
   id: string;
   name: string;
   sku: string;
+  barcode: string | null;
+  category: string;
   price: number;
   status: "in" | "low" | "out";
   imageUrl: string | null;
   available: number;
 };
 
-const CATEGORIES = ["All Items", "Electronics", "Fashion", "Grocery", "Home & Garden"];
 const POS_STATUS: Record<CatalogItem["status"], { pill: string; icon: string; label: string }> = {
   in: { pill: "bg-surface-container text-primary", icon: "check_circle", label: "In Stock" },
-  low: { pill: "bg-error-container text-on-error-container", icon: "warning", label: "Low Stock" },
+  low: { pill: "border border-warning/20 bg-warning/10 text-warning-foreground", icon: "warning", label: "Low Stock" },
   out: { pill: "bg-surface-variant text-on-surface-variant", icon: "block", label: "Out of Stock" },
 };
 
@@ -43,6 +44,8 @@ export function PosTerminal({
   canPay: boolean;
 }) {
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All Items");
   // Selected account id, or null = "Due" (unpaid). Staff can only place due orders.
   const [account, setAccount] = useState<string | null>(canPay ? accounts[0]?.id ?? null : null);
   const [customer, setCustomer] = useState<PosCustomer | null>(null);
@@ -52,6 +55,18 @@ export function PosTerminal({
   const isDue = account === null;
 
   const byId = useMemo(() => new Map(catalog.map((c) => [c.id, c])), [catalog]);
+  const categories = useMemo(
+    () => ["All Items", ...Array.from(new Set(catalog.map((item) => item.category).filter((category) => category && category !== "—"))).sort((a, b) => a.localeCompare(b))],
+    [catalog],
+  );
+  const visibleCatalog = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return catalog.filter((item) => {
+      const matchesCategory = activeCategory === "All Items" || item.category === activeCategory;
+      const matchesQuery = !normalized || [item.name, item.sku, item.barcode ?? "", item.category].some((value) => value.toLowerCase().includes(normalized));
+      return matchesCategory && matchesQuery;
+    });
+  }, [activeCategory, catalog, query]);
   const fmt = (n: number) =>
     new Intl.NumberFormat("en-US", { style: "currency", currency, minimumFractionDigits: 2 }).format(n);
 
@@ -66,7 +81,7 @@ export function PosTerminal({
   const count = lines.reduce((s, l) => s + l.qty, 0);
 
   function add(item: CatalogItem) {
-    if (item.status === "out") return;
+    if (item.status === "out" || item.available <= 0) return;
     setReceipt(null);
     setError(null);
     setCart((c) => ({ ...c, [item.id]: Math.min((c[item.id] ?? 0) + 1, Math.max(item.available, 1)) }));
@@ -75,9 +90,22 @@ export function PosTerminal({
     setCart((c) => {
       const next = { ...c };
       if (qty <= 0) delete next[id];
-      else next[id] = qty;
+      else next[id] = Math.min(qty, byId.get(id)?.available ?? qty);
       return next;
     });
+  }
+
+  function handleSearchKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter") return;
+    const scanned = query.trim().toLowerCase();
+    if (!scanned) return;
+    const exactMatch = catalog.find((item) =>
+      [item.barcode, item.sku, item.name].some((value) => value?.trim().toLowerCase() === scanned),
+    );
+    if (exactMatch && exactMatch.status !== "out") {
+      add(exactMatch);
+      setQuery("");
+    }
   }
 
   function complete() {
@@ -100,43 +128,52 @@ export function PosTerminal({
   }
 
   return (
-    <main className="flex flex-1 w-full overflow-hidden">
+    <main className="flex min-h-0 flex-1 w-full flex-col overflow-hidden lg:flex-row">
       {/* Left: catalog */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden border-r border-outline-variant relative">
-        <div className="p-gutter pb-sm space-y-md z-10 glass-panel shadow-xs">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden border-b border-outline-variant lg:border-b-0 lg:border-r">
+        <div className="z-10 space-y-sm border-b border-outline-variant bg-surface px-md py-sm shadow-xs md:px-lg">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant">search</span>
+            <Icon name="search" size={18} className="absolute left-md top-1/2 -translate-y-1/2 text-on-surface-variant" />
             <input
-              className="w-full bg-surface-container-lowest border border-outline-variant rounded-full pl-xl pr-md py-sm font-body-md text-body-md text-on-surface placeholder:text-on-surface-variant focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent transition-all shadow-xs"
-              placeholder="Search products, scan barcode..."
+              aria-label="Search products or scan a barcode"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
+              className="w-full rounded-xl border border-outline-variant bg-surface-container-lowest py-sm pl-xl pr-md font-body-md text-body-md text-on-surface shadow-xs transition-all placeholder:text-on-surface-variant focus:border-transparent focus:outline-hidden focus:ring-2 focus:ring-primary"
+              placeholder="Search products, SKU, or scan barcode"
               type="text"
             />
           </div>
-          <div className="flex gap-sm overflow-x-auto hide-scrollbar pb-xs">
-            {CATEGORIES.map((c, i) => (
+          <div className="flex gap-xs overflow-x-auto hide-scrollbar">
+            {categories.map((category) => (
               <button
-                key={c}
-                className={
-                  i === 0
-                    ? "whitespace-nowrap px-md py-xs bg-primary text-on-primary rounded-full font-label-md text-label-md shadow-xs"
-                    : "whitespace-nowrap px-md py-xs bg-surface-container border border-outline-variant text-on-surface-variant hover:bg-surface-container-high rounded-full font-label-md text-label-md transition-colors"
-                }
+                key={category}
+                type="button"
+                aria-pressed={activeCategory === category}
+                onClick={() => setActiveCategory(category)}
+                className={`whitespace-nowrap rounded-full px-md py-xs font-label-md text-label-md transition-colors ${activeCategory === category ? "bg-primary text-on-primary shadow-xs" : "border border-outline-variant bg-surface-container text-on-surface-variant hover:bg-surface-container-high"}`}
               >
-                {c}
+                {category}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-gutter pt-md bg-surface-container-lowest">
+        <div className="min-h-0 flex-1 overflow-y-auto bg-surface-container-lowest p-md md:p-lg">
           {catalog.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-on-surface-variant gap-sm">
               <Icon name="inventory_2" size={48} className="text-outline-variant" />
               <p className="font-body-md text-body-md">No products to sell yet.</p>
             </div>
+          ) : visibleCatalog.length === 0 ? (
+            <div className="flex h-full min-h-40 flex-col items-center justify-center gap-sm text-center text-on-surface-variant">
+              <Icon name="search_off" size={40} className="text-outline-variant" />
+              <p className="font-body-md text-body-md font-medium text-on-surface">No matching products</p>
+              <p className="font-body-sm text-body-sm">Try another name, SKU, barcode, or category.</p>
+            </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-md pb-xl">
-              {catalog.map((p) => {
+            <div className="grid grid-cols-2 gap-sm pb-lg sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4">
+              {visibleCatalog.map((p) => {
                 const meta = POS_STATUS[p.status];
                 const isOut = p.status === "out";
                 const label = p.status === "low" ? `Low Stock (${p.available})` : meta.label;
@@ -185,7 +222,7 @@ export function PosTerminal({
       </div>
 
       {/* Right: cart */}
-      <div className="w-[400px] shrink-0 flex flex-col bg-surface h-full shadow-[-4px_0_24px_rgba(0,0,0,0.03)] z-20">
+      <div className="z-20 flex h-[54%] min-h-[320px] w-full shrink-0 flex-col bg-surface shadow-[0_-4px_24px_rgba(0,0,0,0.04)] lg:h-auto lg:w-[420px] lg:shadow-[-4px_0_24px_rgba(0,0,0,0.03)]">
         <div className="p-md border-b border-outline-variant flex justify-between items-center bg-surface-container-lowest">
           <h2 className="font-headline-lg text-headline-lg text-on-surface flex items-center gap-sm">
             <Icon name="shopping_cart" /> Current Order
@@ -246,18 +283,18 @@ export function PosTerminal({
                 <div className="flex-1 flex flex-col justify-between">
                   <div className="flex justify-between items-start">
                     <span className="font-body-sm text-body-sm text-on-surface font-semibold line-clamp-2">{item.name}</span>
-                    <button onClick={() => setQty(item.id, 0)} className="text-on-surface-variant hover:text-error transition-opacity">
+                      <button type="button" aria-label={`Remove ${item.name}`} onClick={() => setQty(item.id, 0)} className="text-on-surface-variant transition-colors hover:text-error">
                       <Icon name="delete" size={18} />
                     </button>
                   </div>
                   <div className="flex justify-between items-center mt-xs">
                     <span className="font-body-sm text-body-sm text-primary font-semibold">{fmt(item.price)}</span>
                     <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-sm">
-                      <button onClick={() => setQty(item.id, qty - 1)} className="px-2 py-1 text-on-surface-variant hover:bg-surface-container-low transition-colors">
+                      <button type="button" aria-label={`Decrease ${item.name} quantity`} onClick={() => setQty(item.id, qty - 1)} className="px-2 py-1 text-on-surface-variant transition-colors hover:bg-surface-container-low">
                         <Icon name="remove" size={14} />
                       </button>
                       <span className="font-label-md text-label-md w-4 text-center">{qty}</span>
-                      <button onClick={() => setQty(item.id, qty + 1)} className="px-2 py-1 text-on-surface-variant hover:bg-surface-container-low transition-colors">
+                      <button type="button" aria-label={`Increase ${item.name} quantity`} disabled={qty >= item.available} onClick={() => setQty(item.id, qty + 1)} className="px-2 py-1 text-on-surface-variant transition-colors hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-40">
                         <Icon name="add" size={14} />
                       </button>
                     </div>
@@ -294,7 +331,7 @@ export function PosTerminal({
             </p>
             {canPay ? (
               <>
-                <div className="grid grid-cols-3 gap-sm">
+                <div className="grid grid-cols-2 gap-sm sm:grid-cols-3">
                   {accounts.map((a) => (
                     <PayOption
                       key={a.id}
@@ -411,31 +448,33 @@ function CustomerPicker({
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center gap-sm px-sm py-xs rounded-lg border border-outline-variant hover:border-primary hover:bg-primary/5 transition-colors text-left"
-      >
-        <div className="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
-          <Icon name="person" size={18} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-body-sm text-body-sm text-on-surface font-medium truncate">{value ? value.name : "Walk-in customer"}</p>
-          <p className="font-label-md text-label-md text-on-surface-variant">{value ? "Tap to change" : "Tap to attach a customer"}</p>
-        </div>
+      <div className="flex items-center gap-xs">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-sm rounded-lg border border-outline-variant px-sm py-xs text-left transition-colors hover:border-primary hover:bg-primary/5"
+        >
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface-container-high text-on-surface-variant">
+            <Icon name="person" size={18} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-body-sm text-body-sm font-medium text-on-surface">{value ? value.name : "Walk-in customer"}</p>
+            <p className="font-label-md text-label-md text-on-surface-variant">{value ? "Tap to change" : "Tap to attach a customer"}</p>
+          </div>
+          <Icon name="expand_more" size={18} className={`shrink-0 text-on-surface-variant transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
         {value && (
-          <span
-            role="button"
-            tabIndex={0}
-            onClick={(e) => { e.stopPropagation(); pick(null); }}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); pick(null); } }}
-            className="text-on-surface-variant hover:text-error shrink-0 cursor-pointer"
+          <button
+            type="button"
+            aria-label="Remove customer from order"
+            onClick={() => pick(null)}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-error-container/30 hover:text-error"
           >
             <Icon name="close" size={18} />
-          </span>
+          </button>
         )}
-        {!value && <Icon name="expand_more" size={18} className="text-on-surface-variant shrink-0" />}
-      </button>
+      </div>
 
       {open && (
         <>

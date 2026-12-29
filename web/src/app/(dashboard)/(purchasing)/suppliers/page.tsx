@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { getSuppliers } from "@/lib/data";
 import { AddSupplierDialog } from "@/components/AddSupplierDialog";
@@ -25,6 +26,32 @@ export default async function SupplierDetailPage() {
   const suppliers = org ? await getSuppliers(org.orgId) : [];
   const supplier = suppliers[0] ?? null;
   const name = supplier?.name ?? "Supplier";
+  const performanceStats: StatCardData[] = [
+    {
+      id: "ytd-spend",
+      label: "YTD Spend",
+      value: "$1.2M",
+      icon: <Icon name="payments" size={18} />,
+      tone: "neutral",
+      trend: { label: "+14% vs last year", direction: "up", tone: "positive" },
+    },
+    {
+      id: "on-time-delivery",
+      label: "On-Time Delivery",
+      value: "96%",
+      description: "SLA Target: 95%",
+      icon: <Icon name="local_shipping" size={18} />,
+      tone: "positive",
+    },
+    {
+      id: "defect-rate",
+      label: "Defect Rate",
+      value: "0.4%",
+      icon: <Icon name="policy" size={18} />,
+      tone: "positive",
+      trend: { label: "Improving trend", direction: "down", tone: "positive" },
+    },
+  ];
 
   return (
     <main className="p-md md:p-lg xl:p-xl max-w-container-max mx-auto w-full">
@@ -106,27 +133,7 @@ export default async function SupplierDetailPage() {
 
         {/* Performance */}
         <section className="lg:col-span-8 flex flex-col gap-lg">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-lg">
-            <PerfCard label="YTD Spend" icon="payments" iconCls="text-secondary" value="$1.2M" note="+14% vs last year" noteCls="text-primary" noteIcon="trending_up" />
-            <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs flex flex-col justify-between">
-              <div className="flex justify-between items-start mb-4">
-                <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">On-Time Delivery</span>
-                <Icon name="local_shipping" className="text-primary" />
-              </div>
-              <div className="flex items-end justify-between">
-                <div>
-                  <h4 className="font-display-lg text-display-lg text-on-surface mb-1">96%</h4>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant">SLA Target: 95%</p>
-                </div>
-                <div className="w-12 h-12 rounded-full border-4 border-surface-container flex items-center justify-center relative">
-                  <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 36 36">
-                    <path className="text-primary" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" strokeDasharray="96, 100" strokeWidth="4" />
-                  </svg>
-                </div>
-              </div>
-            </div>
-            <PerfCard label="Defect Rate" icon="policy" iconCls="text-tertiary-container" value="0.4%" note="Improving trend" noteCls="text-primary" noteIcon="trending_down" />
-          </div>
+          <StatCards items={performanceStats} orientation="horizontal" />
 
           {/* Spend history */}
           <div className="flex-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs min-h-[200px] flex flex-col">
@@ -211,35 +218,3 @@ function InfoLine({
   );
 }
 
-function PerfCard({
-  label,
-  icon,
-  iconCls,
-  value,
-  note,
-  noteCls,
-  noteIcon,
-}: {
-  label: string;
-  icon: string;
-  iconCls: string;
-  value: string;
-  note: string;
-  noteCls: string;
-  noteIcon: string;
-}) {
-  return (
-    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-6 shadow-xs flex flex-col justify-between">
-      <div className="flex justify-between items-start mb-4">
-        <span className="font-label-md text-label-md text-on-surface-variant uppercase tracking-wider">{label}</span>
-        <Icon name={icon} className={iconCls} />
-      </div>
-      <div>
-        <h4 className="font-display-lg text-display-lg text-on-surface mb-1">{value}</h4>
-        <p className={`font-body-sm text-body-sm flex items-center gap-1 ${noteCls}`}>
-          <Icon name={noteIcon} size={16} /> {note}
-        </p>
-      </div>
-    </div>
-  );
-}

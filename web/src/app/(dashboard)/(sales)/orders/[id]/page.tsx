@@ -21,19 +21,19 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   if (!order) notFound();
   const currency = org.currency ?? "USD";
 
-  const statusPill = order.paid
-    ? { label: "Paid", cls: "bg-primary-container/20 text-primary border border-primary/20" }
-    : order.partiallyPaid
-      ? { label: "Partial", cls: "bg-secondary-container/30 text-secondary border border-secondary-container/40" }
-      : order.status === "refunded"
-        ? { label: "Refunded", cls: "bg-secondary-container/20 text-secondary border border-secondary-container/30" }
-        : order.status === "cancelled"
-          ? { label: "Cancelled", cls: "bg-error-container/20 text-error border border-error-container/30" }
+  const statusPill = order.status === "refunded"
+    ? { label: "Refunded", cls: "bg-secondary-container/20 text-secondary border border-secondary-container/30" }
+    : order.status === "cancelled"
+      ? { label: "Cancelled", cls: "bg-error-container/20 text-error border border-error-container/30" }
+      : order.paid
+        ? { label: "Paid", cls: "bg-primary-container/20 text-primary border border-primary/20" }
+        : order.partiallyPaid
+          ? { label: "Partial", cls: "bg-secondary-container/30 text-secondary border border-secondary-container/40" }
           : { label: "Due", cls: "bg-tertiary-container/20 text-tertiary border border-tertiary-container/30" };
 
   return (
-    <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
-      <div className="max-w-[1000px] mx-auto space-y-lg">
+    <main className="flex-1 bg-surface-container-lowest px-md py-lg md:px-lg lg:px-xl">
+      <div className="mx-auto w-full max-w-container-max space-y-lg">
         {/* Header */}
         <div>
           <Link href="/orders" className="inline-flex items-center gap-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface mb-sm transition-colors">
@@ -62,9 +62,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+        <div className="grid grid-cols-1 items-start gap-lg lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,0.9fr)]">
           {/* Left: items + payments */}
-          <div className="lg:col-span-2 space-y-lg">
+          <div className="space-y-lg">
             {/* Items */}
             <div className="bg-surface border border-outline-variant rounded-xl shadow-xs overflow-hidden">
               <div className="p-md border-b border-outline-variant bg-surface-container-lowest">

@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { getActiveOrg } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
@@ -26,6 +27,11 @@ export default async function StocktakePage() {
 
   const totalUnits = levels.reduce((s, l) => s + l.quantity, 0);
   const zeroCount = levels.filter((l) => l.quantity <= 0).length;
+  const statCards: StatCardData[] = [
+    { id: "stock-records", label: "Stock Records", value: levels.length.toLocaleString(), icon: <Icon name="inventory_2" size={18} />, tone: "neutral" },
+    { id: "total-units", label: "Total Units On Hand", value: totalUnits.toLocaleString(), icon: <Icon name="functions" size={18} />, tone: "neutral" },
+    { id: "out-of-stock-records", label: "Out of Stock Records", value: zeroCount.toLocaleString(), icon: <Icon name="production_quantity_limits" size={18} />, tone: zeroCount > 0 ? "negative" : "positive" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg bg-surface-container-lowest">
@@ -39,11 +45,8 @@ export default async function StocktakePage() {
         <RecordCountDialog products={products} warehouses={warehouses} />
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-md mb-lg">
-        <Kpi label="Stock Records" value={levels.length.toLocaleString()} icon="inventory_2" tone="neutral" />
-        <Kpi label="Total Units On Hand" value={totalUnits.toLocaleString()} icon="functions" tone="neutral" />
-        <Kpi label="Out of Stock Records" value={zeroCount.toLocaleString()} icon="production_quantity_limits" tone={zeroCount > 0 ? "negative" : "positive"} />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       {/* Levels table */}

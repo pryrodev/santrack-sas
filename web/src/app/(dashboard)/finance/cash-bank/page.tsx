@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { loadFinance } from "@/lib/finance/data";
@@ -22,6 +23,12 @@ export default async function CashBankPage() {
   const totalOut = accounts.reduce((s, a) => s + a.outflow, 0);
   const activeCount = accounts.filter((a) => a.isActive).length;
   const movements = raw ? raw.transactions.slice(0, 12) : [];
+  const statCards: StatCardData[] = [
+    { id: "total-balance", label: "Total Balance", value: compactMoney(totalBalance, currency), icon: <Icon name="account_balance_wallet" size={18} />, tone: totalBalance >= 0 ? "positive" : "negative" },
+    { id: "accounts", label: "Accounts", value: accounts.length.toLocaleString(), description: `${activeCount} active`, icon: <Icon name="account_balance" size={18} />, tone: "neutral" },
+    { id: "money-in", label: "Money In", value: compactMoney(totalIn, currency), icon: <Icon name="south_west" size={18} />, tone: "positive" },
+    { id: "money-out", label: "Money Out", value: compactMoney(totalOut, currency), icon: <Icon name="north_east" size={18} />, tone: "warning" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -32,11 +39,8 @@ export default async function CashBankPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Balance" value={compactMoney(totalBalance, currency)} icon="account_balance_wallet" tone={totalBalance >= 0 ? "positive" : "negative"} />
-        <Kpi label="Accounts" value={String(accounts.length)} icon="account_balance" tone="neutral" sub={`${activeCount} active`} />
-        <Kpi label="Money In" value={compactMoney(totalIn, currency)} icon="south_west" tone="positive" />
-        <Kpi label="Money Out" value={compactMoney(totalOut, currency)} icon="north_east" tone="warning" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-lg">

@@ -1,4 +1,5 @@
-import { Kpi } from "@/components/finance/Kpi";
+import { Icon } from "@/components/Icon";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { TrendLine } from "@/components/finance/Charts";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
@@ -12,6 +13,12 @@ export default async function CustomerReportPage() {
   if (!org) return <div className="p-xl text-center text-on-surface-variant">Sign in to view customer reports.</div>;
   const c = await getCustomerAnalytics(org.orgId);
   const retRate = c.withOrders ? Math.round((c.returning / c.withOrders) * 100) : 0;
+  const statCards: StatCardData[] = [
+    { id: "total-customers", label: "Total Customers", value: c.total.toLocaleString(), icon: <Icon name="groups" size={18} />, tone: "neutral" },
+    { id: "with-orders", label: "With Orders", value: c.withOrders.toLocaleString(), icon: <Icon name="shopping_bag" size={18} />, tone: "positive" },
+    { id: "returning", label: "Returning", value: `${retRate}%`, description: `${c.returning} repeat`, icon: <Icon name="loyalty" size={18} />, tone: "positive" },
+    { id: "avg-lifetime-value", label: "Avg Lifetime Value", value: money(c.avgClv, currency), icon: <Icon name="diamond" size={18} />, tone: "neutral" },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg max-w-container-max mx-auto w-full">
@@ -20,11 +27,8 @@ export default async function CustomerReportPage() {
         <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Top customers, growth, retention and lifetime value.</p>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-md mb-lg">
-        <Kpi label="Total Customers" value={String(c.total)} icon="groups" tone="neutral" />
-        <Kpi label="With Orders" value={String(c.withOrders)} icon="shopping_bag" tone="positive" />
-        <Kpi label="Returning" value={`${retRate}%`} icon="loyalty" tone="positive" sub={`${c.returning} repeat`} />
-        <Kpi label="Avg Lifetime Value" value={money(c.avgClv, currency)} icon="diamond" tone="neutral" />
+      <div className="mb-lg">
+        <StatCards items={statCards} orientation="horizontal" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg mb-lg">

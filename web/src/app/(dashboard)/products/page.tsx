@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { Kpi } from "@/components/finance/Kpi";
+import { StatCards, type StatCardData } from "@/components/StatCards";
 import { getActiveOrg } from "@/lib/org";
 import { getProductsWithStock, computeProductStats } from "@/lib/data";
 import { ProductsExplorer } from "./ProductsExplorer";
@@ -12,6 +12,29 @@ export default async function ProductsPage() {
   const products = org ? await getProductsWithStock(org.orgId) : [];
   const stats = computeProductStats(products);
   const currency = org?.currency ?? "USD";
+  const statCards: StatCardData[] = [
+    {
+      id: "total-products",
+      label: "Total Products",
+      value: stats.total.toLocaleString(),
+      icon: <Icon name="inventory_2" size={18} />,
+      tone: "neutral",
+    },
+    {
+      id: "low-stock",
+      label: "Low Stock",
+      value: stats.low.toLocaleString(),
+      icon: <Icon name="warning" size={18} />,
+      tone: "warning",
+    },
+    {
+      id: "out-of-stock",
+      label: "Out of Stock",
+      value: stats.out.toLocaleString(),
+      icon: <Icon name="error" size={18} />,
+      tone: "negative",
+    },
+  ];
 
   return (
     <main className="flex-1 p-md md:p-lg lg:p-xl bg-surface-bright pb-32">
@@ -49,12 +72,7 @@ export default async function ProductsPage() {
           </div>
         </div>
 
-        {/* Stats bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-md">
-          <Kpi label="Total Products" value={stats.total.toLocaleString()} icon="inventory_2" tone="neutral" />
-          <Kpi label="Low Stock" value={stats.low.toLocaleString()} icon="warning" tone="warning" />
-          <Kpi label="Out of Stock" value={stats.out.toLocaleString()} icon="error" tone="negative" />
-        </div>
+        <StatCards items={statCards} orientation="horizontal" />
 
         {/* Filters + table (interactive) */}
         <ProductsExplorer products={products} currency={currency} hasOrg={!!org} />
