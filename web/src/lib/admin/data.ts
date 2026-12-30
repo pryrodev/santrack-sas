@@ -368,11 +368,11 @@ export async function getPlatformModuleData(): Promise<{
 
       enabledInventoryFeatures: INVENTORY_FEATURES
         .filter((feature) =>
-          featureAssignments.get(`inventory_management:${feature.key}`)
+          featureAssignments?.get(`inventory_management:${feature.key}`)
             ?? featureDefaults.get(`inventory_management:${feature.key}`)
             ?? feature.defaultEnabled,
-  )
-  .map((feature) => feature.key),
+        )
+        .map((feature) => feature.key),
     };
   });
   const assignedWorkspaceCounts = new Map<string, number>();

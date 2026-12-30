@@ -577,7 +577,7 @@ export async function updateOrganizationInventoryFeatures(input: {
   featureKeys: string[];
 }): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "modules.manage")) {
+  if (!hasPlatformPermission(context.roles, "modules.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage Inventory features." };
   }
   if (!input || typeof input.organizationId !== "string" || !input.organizationId.trim()) {
