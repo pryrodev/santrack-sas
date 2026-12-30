@@ -122,7 +122,7 @@ function NewRfqDialog({ products, suppliers }: { products: (Option & { sku: stri
         </select>
       </div>
       <div>
-        <label className={labelCls}>Product *</label>
+        <label className={labelCls}>Product <span className="text-error">*</span></label>
         <select name="product_id" required className={`${fieldCls} appearance-none`} defaultValue="">
           <option value="" disabled>Select a product…</option>
           {products.map((p) => (
@@ -132,7 +132,7 @@ function NewRfqDialog({ products, suppliers }: { products: (Option & { sku: stri
       </div>
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>Quantity *</label>
+          <label className={labelCls}>Quantity <span className="text-error">*</span></label>
           <input name="quantity" required type="number" min="1" className={fieldCls} placeholder="Units" />
         </div>
         <div>

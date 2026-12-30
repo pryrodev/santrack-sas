@@ -93,7 +93,7 @@ export function ReceiveStockDialog({
                   </div>
                 )}
                 <div>
-                  <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Product *</label>
+                  <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Product <span className="text-error">*</span></label>
                   <select name="product_id" required className={`${inputCls} appearance-none`} defaultValue="">
                     <option value="" disabled>Select product…</option>
                     {products.map((p) => (
@@ -103,7 +103,7 @@ export function ReceiveStockDialog({
                 </div>
                 <div className="grid grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Warehouse *</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Warehouse <span className="text-error">*</span></label>
                     <select name="warehouse_id" required className={`${inputCls} appearance-none`} defaultValue="">
                       <option value="" disabled>Select…</option>
                       {warehouses.map((w) => (
@@ -123,7 +123,7 @@ export function ReceiveStockDialog({
                 </div>
                 <div className="grid grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Quantity *</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Quantity <span className="text-error">*</span></label>
                     <input name="quantity" required className={inputCls} placeholder="0" type="number" min="1" />
                   </div>
                   <div>

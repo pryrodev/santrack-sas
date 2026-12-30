@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/reui/badge";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -7,11 +7,11 @@ import { PlatformSupportTicketView } from "@/features/platform/support/PlatformS
 import { getPlatformContext, getPlatformSupportTicket } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Support Case — Platform Console" };
+export const metadata = { title: "Support Case â€” Platform Console" };
 
 export default async function PlatformSupportTicketPage({ params }: { params: Promise<{ ticketId: string }> }) {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.read")) {
+  if (!hasPlatformPermission(context.roles, "support.read", context.permissions)) {
     return (
       <main className="mx-auto w-full max-w-5xl p-md md:p-lg">
         <div className="rounded-xl border bg-card p-8 text-center">
@@ -23,11 +23,11 @@ export default async function PlatformSupportTicketPage({ params }: { params: Pr
   const { ticketId } = await params;
   const ticket = await getPlatformSupportTicket(ticketId);
   if (!ticket) notFound();
-  const canManage = hasPlatformPermission(context.roles, "support.manage");
+  const canManage = hasPlatformPermission(context.roles, "support.manage", context.permissions);
   return (
     <main className="mx-auto flex w-full max-w-container-max flex-col gap-5 p-md md:p-lg">
       <Button nativeButton={false} render={<Link href="/platform/support" />} variant="ghost" className="w-fit px-0">
-        ← Support queue
+        â† Support queue
       </Button>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
@@ -42,7 +42,7 @@ export default async function PlatformSupportTicketPage({ params }: { params: Pr
           </div>
           <h1 className="font-headline-xl text-headline-xl text-on-surface">{ticket.subject}</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {ticket.requesterName}{ticket.requesterEmail ? ` · ${ticket.requesterEmail}` : ""} · {ticket.category}
+            {ticket.requesterName}{ticket.requesterEmail ? ` Â· ${ticket.requesterEmail}` : ""} Â· {ticket.category}
           </p>
         </div>
         <div className="text-sm text-muted-foreground sm:text-right">

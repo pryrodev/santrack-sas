@@ -9,8 +9,8 @@ export const metadata = { title: "Companies - SANTRACK" };
 
 export default async function PlatformPage() {
   const platformContext = await getPlatformContext();
-  const { roles } = platformContext;
-  if (!hasPlatformPermission(roles, "overview.read")) {
+  const { roles, permissions } = platformContext;
+  if (!hasPlatformPermission(roles, "overview.read", permissions)) {
     return (
       <main className="p-md md:p-lg max-w-container-max mx-auto w-full">
         <div className="max-w-lg mx-auto mt-2xl text-center bg-surface border border-outline-variant rounded-xl p-xl shadow-xs">
@@ -40,14 +40,14 @@ export default async function PlatformPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-sm">
-          {hasPlatformPermission(roles, "companies.create") && <CreateCompanyWizard />}
+          {hasPlatformPermission(roles, "companies.create", permissions) && <CreateCompanyWizard />}
         </div>
       </div>
 
-      {hasPlatformPermission(roles, "companies.read") && (
+      {hasPlatformPermission(roles, "companies.read", permissions) && (
         <PlatformCompanies
           userId={platformContext.userId ?? ""}
-          canChangeStatus={hasPlatformPermission(roles, "companies.status.update")}
+          canChangeStatus={hasPlatformPermission(roles, "companies.status.update", permissions)}
         />
       )}
     </main>

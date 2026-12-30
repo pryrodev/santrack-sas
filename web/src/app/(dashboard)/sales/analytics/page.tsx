@@ -5,7 +5,7 @@ import { RankBars } from "@/components/analytics/RankBars";
 import { getActiveOrg } from "@/lib/org";
 import { money, compactMoney } from "@/lib/data";
 import { getSalesAnalytics } from "@/lib/reports/data";
-import { PAY_LABEL } from "@/lib/sales/data";
+import { PAY_LABEL } from "@/features/sales/server/data";
 
 export const metadata = { title: "Sales Analytics — SANTRACK" };
 

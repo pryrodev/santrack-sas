@@ -25,14 +25,14 @@ export function RecordTransactionDialog({
     >
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>Type *</label>
+          <label className={labelCls}>Type <span className="text-error">*</span></label>
           <select name="type" required className={`${fieldCls} appearance-none`} defaultValue={defaultType}>
             <option value="income">Income</option>
             <option value="expense">Expense</option>
           </select>
         </div>
         <div>
-          <label className={labelCls}>Amount *</label>
+          <label className={labelCls}>Amount <span className="text-error">*</span></label>
           <input name="amount" required type="number" min="0" step="0.01" className={fieldCls} placeholder="0.00" />
         </div>
       </div>

@@ -1,13 +1,13 @@
-import { PlatformBilling } from "@/features/platform/billing/PlatformBilling";
+﻿import { PlatformBilling } from "@/features/platform/billing/PlatformBilling";
 import { getPlatformBillingData, getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Billing — SANTRACK" };
+export const metadata = { title: "Billing â€” SANTRACK" };
 
 export default async function PlatformBillingPage() {
   const context = await getPlatformContext();
-  const canRead = hasPlatformPermission(context.roles, "billing.read");
-  const canManage = hasPlatformPermission(context.roles, "billing.manage");
+  const canRead = hasPlatformPermission(context.roles, "billing.read", context.permissions);
+  const canManage = hasPlatformPermission(context.roles, "billing.manage", context.permissions);
   if (!canRead) {
     return (
       <main className="mx-auto w-full max-w-5xl p-md md:p-lg">

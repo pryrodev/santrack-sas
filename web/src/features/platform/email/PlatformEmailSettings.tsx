@@ -411,11 +411,12 @@ function SantrackEmailTemplateTable({ templates, templateIds, disabled }: {
           : "Publish template";
         return (
           <div className="flex items-center justify-end gap-1">
-            <TooltipIconButton label="View template" icon={Eye} disabled={disabled} onClick={() => openTemplate(template, "view")} />
-            <TooltipIconButton label="Edit template" icon={Pencil} disabled={disabled} onClick={() => openTemplate(template, "edit")} />
+            <TooltipIconButton label="View template" icon={Eye} tone="secondary" disabled={disabled} onClick={() => openTemplate(template, "view")} />
+            <TooltipIconButton label="Edit template" icon={Pencil} tone="secondary" disabled={disabled} onClick={() => openTemplate(template, "edit")} />
             <TooltipIconButton
               label={statusLabel}
               icon={template.status === "published" ? Power : Send}
+              tone={template.status === "published" ? "warning" : "primary"}
               disabled={disabled || statusMutation.isPending}
               onClick={() => {
                 if (template.status === "published" && isMapped) {
@@ -425,31 +426,7 @@ function SantrackEmailTemplateTable({ templates, templateIds, disabled }: {
                 statusMutation.mutate({ templateId: template.id, status: nextStatus });
               }}
             />
-            <TooltipProvider delay={250}>
-              <Tooltip>
-                <TooltipTrigger render={<span className="inline-flex" />}>
-                  <HoldToDelete
-                    trigger={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={disabled}
-                        aria-label="Delete template"
-                        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      >
-                        <Trash2 aria-hidden="true" />
-                      </Button>
-                    }
-                    title="Delete this email template?"
-                    description={`“${template.name}” will be removed from SANTRACK. Templates assigned to workflows cannot be deleted.`}
-                    action={() => deletePlatformEmailTemplateAction(template.id)}
-                    successMessage="Email template deleted."
-                  />
-                </TooltipTrigger>
-                <TooltipContent>Delete template</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <TemplateDeleteAction template={template} disabled={disabled} />
           </div>
         );
       },
@@ -497,17 +474,61 @@ function SantrackEmailTemplateTable({ templates, templateIds, disabled }: {
   );
 }
 
-function TooltipIconButton({ label, icon: Icon, disabled, onClick }: {
+function TemplateDeleteAction({ template, disabled }: { template: PlatformEmailTemplate; disabled: boolean }) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <TooltipProvider delay={0}>
+      <Tooltip>
+        <TooltipTrigger render={<Button
+          type="button"
+          variant="outline"
+          size="icon-sm"
+          disabled={disabled}
+          aria-label="Delete template"
+          onClick={() => setOpen(true)}
+          className="border-gray-200 bg-white text-error transition-[background-color,border-color,color,transform] duration-150 hover:scale-105 hover:border-error/40 hover:bg-error/5 hover:text-error active:scale-95 focus-visible:border-error/40 focus-visible:ring-error/30 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100"
+        />}>
+          <Trash2 aria-hidden="true" />
+        </TooltipTrigger>
+        <TooltipContent>Delete template</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+    <HoldToDelete
+      open={open}
+      onOpenChange={setOpen}
+      title="Delete this email template?"
+      description={`“${template.name}” will be removed from SANTRACK. Templates assigned to workflows cannot be deleted.`}
+      action={() => deletePlatformEmailTemplateAction(template.id)}
+      successMessage="Email template deleted."
+    />
+  </>;
+}
+
+function TooltipIconButton({ label, icon: Icon, tone, disabled, onClick }: {
   label: string;
   icon: typeof Eye;
+  tone: "secondary" | "primary" | "warning";
   disabled?: boolean;
   onClick: () => void;
 }) {
+  const toneClass = {
+    secondary: "text-secondary hover:border-secondary/40 hover:bg-secondary/5 hover:text-secondary focus-visible:border-secondary/40 focus-visible:ring-secondary/30",
+    primary: "text-primary hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:border-primary/40 focus-visible:ring-primary/30",
+    warning: "text-warning hover:border-warning/40 hover:bg-warning/10 hover:text-warning focus-visible:border-warning/40 focus-visible:ring-warning/30",
+  }[tone];
   return (
-    <TooltipProvider delay={250}>
+    <TooltipProvider delay={0}>
       <Tooltip>
         <TooltipTrigger render={
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={label} disabled={disabled} onClick={onClick} />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label={label}
+            disabled={disabled}
+            onClick={onClick}
+            className={`border-gray-200 bg-white transition-[background-color,border-color,color,transform] duration-150 hover:scale-105 active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100 ${toneClass}`}
+          />
         }>
           <Icon aria-hidden="true" />
         </TooltipTrigger>

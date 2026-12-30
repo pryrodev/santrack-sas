@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { getCompanyDetail, getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.read")) {
+  if (!hasPlatformPermission(context.roles, "companies.read", context.permissions)) {
     return NextResponse.json({ error: "You do not have permission to view companies." }, { status: 403 });
   }
   if (!createAdminClient()) {

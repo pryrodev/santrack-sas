@@ -792,21 +792,39 @@ export type Database = {
         Row: {
           created_at: string
           granted_by: string | null
-          role: Database["public"]["Enums"]["platform_role"]
+          role: string
           user_id: string
         }
         Insert: {
           created_at?: string
           granted_by?: string | null
-          role: Database["public"]["Enums"]["platform_role"]
+          role: string
           user_id: string
         }
         Update: {
           created_at?: string
           granted_by?: string | null
-          role?: Database["public"]["Enums"]["platform_role"]
+          role?: string
           user_id?: string
         }
+        Relationships: []
+      }
+      platform_permissions: {
+        Row: { description: string; label: string; permission_key: string; sort_order: number }
+        Insert: { description?: string; label: string; permission_key: string; sort_order?: number }
+        Update: { description?: string; label?: string; permission_key?: string; sort_order?: number }
+        Relationships: []
+      }
+      platform_roles: {
+        Row: { created_at: string; description: string; hierarchy_level: number; is_system: boolean; name: string; role_key: string; updated_at: string }
+        Insert: { created_at?: string; description?: string; hierarchy_level?: number; is_system?: boolean; name: string; role_key: string; updated_at?: string }
+        Update: { created_at?: string; description?: string; hierarchy_level?: number; is_system?: boolean; name?: string; role_key?: string; updated_at?: string }
+        Relationships: []
+      }
+      platform_role_permissions: {
+        Row: { created_at: string; permission_key: string; role_key: string }
+        Insert: { created_at?: string; permission_key: string; role_key: string }
+        Update: { created_at?: string; permission_key?: string; role_key?: string }
         Relationships: []
       }
       profiles: {
@@ -1444,13 +1462,6 @@ export type Database = {
       seed_demo_data: { Args: { org: string }; Returns: undefined }
     }
     Enums: {
-      platform_role:
-        | "super_admin"
-        | "platform_operator"
-        | "support_agent"
-        | "billing_admin"
-        | "auditor"
-        | "settings_admin"
       log_severity: "info" | "warning" | "critical"
       movement_type:
         | "receiving"

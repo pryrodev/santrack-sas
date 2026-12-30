@@ -84,6 +84,16 @@ Use `StatCards` (`web/src/components/StatCards.tsx`) for KPI snapshots and group
 - **Destructive items (e.g. Sign out):** `text-red-600 hover:bg-red-50 hover:text-red-700 focus:bg-red-50 focus:text-red-700` with matching red icon.
 - **TopBar user menu:** Avatar-only dropdown trigger (no `+ New` button or extra divider).
 
+### Select controls (`ui/select.tsx`)
+
+- Select triggers respond to hover and open state with primary-colored border/surface feedback; rotate the chevron while open.
+- Select options respond to pointer hover and keyboard highlight with primary-colored text/surface feedback and a subtle horizontal shift. Keep selected options identifiable and honor reduced-motion preferences.
+- Keep the popup opaque white with a gray border and shadow so options remain readable over page content.
+
+### Required fields
+
+- Mark required fields with a red `*` using the semantic `text-error` token. Keep the marker in the field label and do not color the full label red.
+
 ---
 
 ## 6. Tables
@@ -92,8 +102,8 @@ Use `StatCards` (`web/src/components/StatCards.tsx`) for KPI snapshots and group
 - Use `gray-200` row dividers and `13px–14px` body sizing matching the universal typography scale.
 - Shared data tables use a rounded outer frame and a distinct inner table surface: `overflow-hidden rounded-lg border border-gray-200 bg-white`. Keep the header, rows, empty state, and pagination inside this bordered surface.
 - Every row action must show clear hover and keyboard-focus feedback. Icon-only actions need a visible hover surface and icon-color change, plus a visible focus ring; a cursor change or tooltip alone is not enough. Use `transition-colors` for the color feedback and keep destructive actions on destructive semantic tokens.
-- Route destructive actions through the shared `HoldToDelete` component. Its `AlertDialog` explains the consequence, then requires a one-second hold on the destructive action; keyboard and assistive-technology activation is supported after the dialog opens. Do not use `window.confirm` or add page-specific delete dialogs.
-- The confirm control inside `HoldToDelete` uses a solid `bg-destructive` surface with white text and a destructive-token hover/focus treatment, so the final delete action is immediately recognizable.
+- Route destructive actions through the shared `HoldToDelete` component. Its `AlertDialog` explains the consequence, then requires a 1.2-second hold; early release cancels. A red fill travels left to right beneath the `Hold to {action}` label and drains back on early release. Keyboard and assistive-technology activation is supported after the dialog opens. Do not use `window.confirm` or add page-specific delete dialogs.
+- Reveal the label in white only as the fill reaches each part of the text. Keep the confirm control's frame and focus treatment on destructive semantic tokens.
 
 ### Status badges
 
@@ -105,3 +115,13 @@ Use `StatCards` (`web/src/components/StatCards.tsx`) for KPI snapshots and group
 
 - Use the shared Sonner toaster from the root layout, positioned at the top right.
 - All toast event types use a white surface, on-surface text, and a gray border. Keep semantic icons and accents, but do not tint the toast background by event type.
+
+## 8. Immediate UI Feedback for Mutations
+
+- Every user-triggered mutation should produce an immediate visible response. Do not leave the interface unchanged while waiting for the server round trip.
+- Use optimistic UI for predictable writes: update the affected control, row, count, or panel immediately, then reconcile with the server response.
+- With TanStack Query, cancel relevant in-flight queries, snapshot the previous cache value, apply the optimistic value, roll back on failure, and invalidate or refresh on settlement. For server-rendered data without a query cache, use local optimistic state with the same rollback behavior.
+- Keep the rest of the page interactive. Show pending state on the affected control or item; disable only actions that could submit duplicates or create conflicting writes.
+- On success, keep the optimistic value and show the normal success feedback when the action needs confirmation. On failure, restore the prior value and show a clear error with Sonner or inline form feedback.
+- Optimistic state is presentation only; authorization and final persisted state always come from the server. For outcomes that cannot be predicted safely, show an immediate pending state and reconcile as soon as the response arrives instead of implying success.
+- Apply this rule across the product, including platform administration, workspace settings, forms, tables, module access, and business workflows. Do not implement it only for one page or feature.

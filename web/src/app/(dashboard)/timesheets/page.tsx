@@ -117,7 +117,7 @@ function LogHoursDialog() {
           <input name="work_date" type="date" className={fieldCls} />
         </div>
         <div>
-          <label className={labelCls}>Hours *</label>
+          <label className={labelCls}>Hours <span className="text-error">*</span></label>
           <input name="hours" required type="number" min="0" step="0.25" className={fieldCls} placeholder="8" />
         </div>
       </div>

@@ -10,7 +10,7 @@ import { PlatformAdmins } from "@/features/platform/admins/PlatformAdmins";
 import { PlatformSettingsForm } from "@/features/platform/settings/PlatformSettingsForm";
 import { PlatformEmailSettings } from "@/features/platform/email/PlatformEmailSettings";
 import type { PlatformEmailOverview } from "@/features/platform/email/server";
-import type { PlatformAdminRow, PlatformSettings } from "@/lib/admin/data";
+import type { PlatformAdminRow, PlatformRoleDefinition, PlatformSettings } from "@/lib/admin/data";
 
 type Tab = "profile" | "workspace" | "preferences" | "system" | "email" | "roles";
 
@@ -21,7 +21,9 @@ export function SettingsTabs({
   platformSettings,
   platformEmail,
   platformAdmins,
+  platformRoleDefinitions,
   canManagePlatformAdmins,
+  canManageRoleDefinitions,
   initialTab,
 }: {
   org: { name: string; currency: string; taxRate: number; role: string } | null;
@@ -30,7 +32,9 @@ export function SettingsTabs({
   platformSettings: PlatformSettings | null;
   platformEmail: PlatformEmailOverview | null;
   platformAdmins: PlatformAdminRow[] | null;
+  platformRoleDefinitions: PlatformRoleDefinition[] | null;
   canManagePlatformAdmins: boolean;
+  canManageRoleDefinitions: boolean;
   initialTab: Tab;
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -50,12 +54,12 @@ export function SettingsTabs({
       className="grid grid-cols-1 items-start gap-md lg:grid-cols-12 lg:gap-lg"
     >
       <div className="lg:col-span-3 lg:sticky lg:top-6">
-        <Tabs.List aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto no-scrollbar lg:flex-col">
+        <Tabs.List aria-label="Settings sections" className="flex gap-1.5 overflow-x-auto no-scrollbar lg:w-60 lg:flex-col lg:items-start">
           {tabs.map((item) => (
             <Tabs.Tab
               key={item.key}
               value={item.key}
-              className="flex shrink-0 items-center gap-sm rounded-xl border border-transparent px-sm py-2 font-body-md text-body-md text-on-surface-variant whitespace-nowrap transition-colors hover:bg-surface-container hover:text-on-surface data-active:border-outline-variant/30 data-active:bg-surface data-active:font-medium data-active:text-primary data-active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none"
+              className="flex w-fit shrink-0 items-center gap-sm rounded-xl border border-transparent px-sm py-2 font-body-md text-body-md text-on-surface-variant whitespace-nowrap transition-colors hover:bg-surface-container hover:text-on-surface data-active:border-outline-variant/30 data-active:bg-surface data-active:font-medium data-active:text-primary data-active:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 motion-reduce:transition-none lg:w-full"
             >
               <Icon name={item.icon} filled={tab === item.key} className="text-current" />
               {item.label}
@@ -106,7 +110,7 @@ export function SettingsTabs({
         </Tabs.Panel> : null}
 
         {platformAdmins ? <Tabs.Panel value="roles" className="min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-          <PlatformAdmins admins={platformAdmins} canManage={canManagePlatformAdmins} />
+          <PlatformAdmins admins={platformAdmins} roleDefinitions={platformRoleDefinitions ?? []} canManage={canManagePlatformAdmins} canManageRoleDefinitions={canManageRoleDefinitions} />
         </Tabs.Panel> : null}
       </div>
     </Tabs.Root>

@@ -8,9 +8,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "db:push": "supabase db push --remote",
-    "db:push:dry": "supabase db push --remote --dry-run",
+    "db:push": "supabase db push --remote --include-all",
+    "db:push:dry": "supabase db push --remote --include-all --dry-run",
     "db:push:local": "supabase db push",
+    "db:seed:platform-admin": "node --env-file=.env.local scripts/seed-platform-super-admin.mjs",
     "db:status": "supabase migration list",
     "test": "node node_modules/vitest/vitest.mjs run",
     "test:watch": "node node_modules/vitest/vitest.mjs"

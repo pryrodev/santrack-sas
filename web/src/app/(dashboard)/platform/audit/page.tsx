@@ -1,15 +1,15 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Button } from "@/components/ui/button";
 import { PlatformAudit } from "@/features/platform/audit/PlatformAudit";
 import { getPlatformAuditLogs, getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Audit — SANTRACK" };
+export const metadata = { title: "Audit â€” SANTRACK" };
 
 export default async function PlatformAuditPage() {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "audit_logs.read")) {
+  if (!hasPlatformPermission(context.roles, "audit_logs.read", context.permissions)) {
     return (
       <main className="mx-auto w-full max-w-5xl p-6 md:p-8">
         <div className="rounded-xl border bg-card p-8 text-center">
@@ -32,7 +32,7 @@ export default async function PlatformAuditPage() {
           <p className="mt-1 text-sm text-muted-foreground">Review recent security and data activity across company workspaces.</p>
         </div>
       </div>
-      <PlatformAudit events={events} canDelete={hasPlatformPermission(context.roles, "audit_logs.manage")} />
+      <PlatformAudit events={events} canDelete={hasPlatformPermission(context.roles, "audit_logs.manage", context.permissions)} />
     </main>
   );
 }

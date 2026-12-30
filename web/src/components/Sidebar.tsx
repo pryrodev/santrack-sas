@@ -6,7 +6,7 @@ import { clsx } from "clsx";
 import { Icon } from "./Icon";
 import { navGroups, settingsNav, roleCan, type NavItem } from "@/lib/nav";
 import type { UserRole } from "@/lib/supabase/database.types";
-import { hasPlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
+import { hasPlatformPermission, type PlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -59,6 +59,7 @@ export function Sidebar({
   onClose,
   isPlatformAdmin = false,
   platformRoles = [],
+  platformPermissions = [],
   platformName = "SANTRACK",
   workspaceName = "Workspace",
   enabledModules = null,
@@ -68,6 +69,7 @@ export function Sidebar({
   onClose: () => void;
   isPlatformAdmin?: boolean;
   platformRoles?: PlatformRole[];
+  platformPermissions?: PlatformPermission[];
   platformName?: string;
   workspaceName?: string;
   enabledModules?: string[] | null;
@@ -118,7 +120,7 @@ export function Sidebar({
         {isPlatformAdmin && (
           <div>
             <ul className="flex flex-col gap-1">
-              {hasPlatformPermission(platformRoles, "overview.read") && (
+              {hasPlatformPermission(platformRoles, "overview.read", platformPermissions) && (
                 <li>
                   <NavLink
                     item={{ label: "Overview", icon: "dashboard", href: "/platform" }}
@@ -127,12 +129,12 @@ export function Sidebar({
                   />
                 </li>
               )}
-              {hasPlatformPermission(platformRoles, "companies.read") && (
+              {hasPlatformPermission(platformRoles, "companies.read", platformPermissions) && (
                 <li>
                   <NavLink item={{ label: "Companies", icon: "business", href: "/platform/companies" }} active={isActive(pathname, "/platform/companies")} onNavigate={onClose} />
                 </li>
               )}
-              {hasPlatformPermission(platformRoles, "modules.read") && (
+              {hasPlatformPermission(platformRoles, "modules.read", platformPermissions) && (
                 <li>
                   <NavLink
                     item={{ label: "Modules", icon: "view_module", href: "/platform/modules" }}
@@ -141,7 +143,7 @@ export function Sidebar({
                   />
                 </li>
               )}
-              {hasPlatformPermission(platformRoles, "billing.read") && (
+              {hasPlatformPermission(platformRoles, "billing.read", platformPermissions) && (
                 <li>
                   <NavLink
                     item={{ label: "Billing", icon: "payments", href: "/platform/billing" }}
@@ -150,7 +152,7 @@ export function Sidebar({
                   />
                 </li>
               )}
-              {hasPlatformPermission(platformRoles, "support.read") && (
+              {hasPlatformPermission(platformRoles, "support.read", platformPermissions) && (
                 <li>
                   <NavLink
                     item={{ label: "Support", icon: "support_agent", href: "/platform/support" }}
@@ -159,7 +161,7 @@ export function Sidebar({
                   />
                 </li>
               )}
-              {hasPlatformPermission(platformRoles, "audit_logs.read") && (
+              {hasPlatformPermission(platformRoles, "audit_logs.read", platformPermissions) && (
                 <li>
                   <NavLink
                     item={{ label: "Audit", icon: "receipt_long", href: "/platform/audit" }}

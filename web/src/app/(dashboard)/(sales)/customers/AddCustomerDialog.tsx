@@ -54,7 +54,7 @@ export function AddCustomerDialog() {
                 </div>
               )}
               <div>
-                <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Name *</label>
+                <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Name <span className="text-error">*</span></label>
                 <input name="name" required className={inputCls} placeholder="Acme Corp Solutions" type="text" />
               </div>
               <div className="grid grid-cols-2 gap-md">
