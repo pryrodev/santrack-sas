@@ -27,6 +27,7 @@
 - This is a Next.js App Router application under `web/src/app`.
 - Keep server-only data access and authorization on the server. Never expose the Supabase service-role key or client to browser code.
 - Use TanStack Query for interactive client-side data, with feature-colocated plain fetchers, typed query-key factories, and thin hooks. Keep server-rendered page reads on the server instead of moving them into the browser solely to use React Query.
+- All user-triggered mutations across SANTRACK must give immediate UI feedback. Apply optimistic state with rollback on failure, or show an immediate pending state when the outcome cannot be safely predicted; follow Section 8 of `design.md`.
 - Server Actions and API routes must enforce permissions independently of client-side query or UI visibility.
 - Workspace roles and platform-wide permissions are separate authorization systems.
 - Use ReUI for new and refactored UI, reading the installed component APIs before use. Use its data grid for managed tables and its Dialog/AlertDialog/Sonner components for dialogs, destructive confirms, and toasts.

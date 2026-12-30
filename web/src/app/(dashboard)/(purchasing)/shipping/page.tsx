@@ -108,7 +108,7 @@ function NewShipmentDialog() {
       triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
-        <label className={labelCls}>Tracking Number *</label>
+        <label className={labelCls}>Tracking Number <span className="text-error">*</span></label>
         <input name="tracking_number" required className={fieldCls} placeholder="1Z999AA10123456784" type="text" />
       </div>
       <div className="grid grid-cols-2 gap-md">

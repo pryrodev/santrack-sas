@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
@@ -41,7 +41,7 @@ export default async function ModuleUnavailablePage({
   const { module } = await searchParams;
   const moduleName = module ? MODULE_NAMES[module] ?? "Module" : "Module";
   const context = await getPlatformContext();
-  const canManageModules = hasPlatformPermission(context.roles, "modules.manage");
+  const canManageModules = hasPlatformPermission(context.roles, "modules.manage", context.permissions);
 
   return (
     <main
@@ -99,10 +99,10 @@ export default async function ModuleUnavailablePage({
             overflowWrap: "anywhere",
           }}
         >
-          {moduleName} isn’t enabled
+          {moduleName} isnâ€™t enabled
         </h1>
         <p style={{ margin: 0, color: "#3c4a42", fontSize: 16, lineHeight: 1.6, overflowWrap: "anywhere" }}>
-          This workspace doesn’t currently have access to {moduleName === "Module" ? "this module" : moduleName}. Contact the SANTRACK team to add it.
+          This workspace doesnâ€™t currently have access to {moduleName === "Module" ? "this module" : moduleName}. Contact the SANTRACK team to add it.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 24 }}>
           <Link href="/dashboard" style={linkStyle}>

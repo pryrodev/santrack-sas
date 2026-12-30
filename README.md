@@ -53,9 +53,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
 GEMINI_API_KEY=
 ANTHROPIC_API_KEY=
+SANTRACK_SUPER_ADMIN_EMAIL=
 ```
 
-The Supabase URL and anon key are required for authentication and database access. The service-role key is only for server-side administrative operations; never expose it in browser code. AI keys are optional.
+The Supabase URL and anon key are required for authentication and database access. The service-role key is only for server-side administrative operations; never expose it in browser code. AI keys are optional. Each developer should set `SANTRACK_SUPER_ADMIN_EMAIL` to an existing Auth user in their own Supabase project.
 
 Start the development server:
 
@@ -76,6 +77,14 @@ pnpm db:push
 ```
 
 Your Supabase account needs access to the linked project. `pnpm db:push:dry` previews remote changes, `pnpm db:push:local` pushes to a local Supabase instance, and `pnpm db:status` lists migration state.
+
+After the migrations are applied and the configured Auth user exists, grant that account Super Admin access for this project:
+
+```powershell
+pnpm db:seed:platform-admin
+```
+
+This command uses the Supabase URL, service-role key, and `SANTRACK_SUPER_ADMIN_EMAIL` from `web/.env.local`. It is safe to rerun. It does not run automatically with migrations, so each developer can use a different Supabase project and admin account.
 
 ## Useful commands
 

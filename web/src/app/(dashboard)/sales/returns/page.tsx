@@ -108,7 +108,7 @@ function NewReturnDialog({ products, warehouses }: { products: (Option & { sku: 
       triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
-        <label className={labelCls}>Product *</label>
+        <label className={labelCls}>Product <span className="text-error">*</span></label>
         <select name="product_id" required className={`${fieldCls} appearance-none`} defaultValue="">
           <option value="" disabled>Select a product…</option>
           {products.map((p) => (
@@ -118,7 +118,7 @@ function NewReturnDialog({ products, warehouses }: { products: (Option & { sku: 
       </div>
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>Warehouse *</label>
+          <label className={labelCls}>Warehouse <span className="text-error">*</span></label>
           <select name="warehouse_id" required className={`${fieldCls} appearance-none`} defaultValue="">
             <option value="" disabled>Restock to…</option>
             {warehouses.map((w) => (
@@ -127,7 +127,7 @@ function NewReturnDialog({ products, warehouses }: { products: (Option & { sku: 
           </select>
         </div>
         <div>
-          <label className={labelCls}>Quantity *</label>
+          <label className={labelCls}>Quantity <span className="text-error">*</span></label>
           <input name="quantity" required type="number" min="1" className={fieldCls} placeholder="Units" />
         </div>
       </div>

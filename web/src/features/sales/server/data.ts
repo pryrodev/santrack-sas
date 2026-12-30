@@ -1,3 +1,5 @@
+import "server-only";
+
 import { getSalesAnalytics } from "@/lib/reports/data";
 import { getSalesOrders, getTodaySales } from "@/lib/data";
 

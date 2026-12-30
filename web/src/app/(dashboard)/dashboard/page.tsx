@@ -29,7 +29,7 @@ const EMPTY_CHARTS: ChartData = {
 
 export default async function DashboardPage() {
   const [platformContext, org] = await Promise.all([getPlatformContext(), getActiveOrg()]);
-  if (hasPlatformPermission(platformContext.roles, "overview.read")) redirect("/platform");
+  if (hasPlatformPermission(platformContext.roles, "overview.read", platformContext.permissions)) redirect("/platform");
   const products = org ? getProductsWithStock(org.orgId) : Promise.resolve([]);
   const [metrics, todaySales, charts] = org
     ? await Promise.all([

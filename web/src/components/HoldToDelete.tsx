@@ -10,28 +10,39 @@ import { Button } from "@/components/ui/button";
 type DeleteActionResult = { ok: true } | { ok: false; error: string };
 
 type HoldToDeleteProps = {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   title: string;
   description: string;
   action: () => Promise<DeleteActionResult | void>;
+  actionLabel?: string;
   buttonLabel?: string;
   successMessage?: string;
   onDeleted?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
-const HOLD_DURATION = 1000;
+const HOLD_DURATION = 1200;
 
-/** Shared AlertDialog confirmation. Pointer and keyboard holds take one second. */
+/** Shared AlertDialog confirmation. Pointer and keyboard holds take 1.2 seconds. */
 export function HoldToDelete({
   trigger,
   title,
   description,
   action,
-  buttonLabel = "Hold to delete",
+  actionLabel = "delete",
+  buttonLabel,
   successMessage = "Deleted.",
   onDeleted,
+  open: controlledOpen,
+  onOpenChange,
 }: HoldToDeleteProps) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  function setOpen(nextOpen: boolean) {
+    if (controlledOpen === undefined) setInternalOpen(nextOpen);
+    onOpenChange?.(nextOpen);
+  }
   const [holding, setHolding] = useState(false);
   const [progress, setProgress] = useState(0);
   const router = useRouter();
@@ -40,7 +51,6 @@ export function HoldToDelete({
   const startedAtRef = useRef(0);
   const completedRef = useRef(false);
   const keyboardGestureRef = useRef(false);
-
   const mutation = useMutation({
     mutationFn: async () => {
       const result = await action();
@@ -59,6 +69,9 @@ export function HoldToDelete({
       toast.error(error.message);
     },
   });
+  const confirmationLabel = mutation.isPending
+    ? `${actionLabel[0].toUpperCase()}${actionLabel.slice(1)}...`
+    : buttonLabel ?? `Hold to ${actionLabel}`;
 
   function clearHold(reset = true) {
     if (timerRef.current) clearTimeout(timerRef.current);
@@ -126,29 +139,15 @@ export function HoldToDelete({
       setOpen(nextOpen);
       if (!nextOpen) clearHold();
     }}>
-      <AlertDialog.Trigger render={trigger} />
+      {trigger ? <AlertDialog.Trigger render={trigger} /> : null}
       <AlertDialog.Portal>
+        {/* Base UI owns this fixed backdrop so the confirmation covers the viewport. */}
         <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/20 backdrop-blur-xs" />
         <AlertDialog.Popup className="fixed top-1/2 left-1/2 z-50 grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-gray-200 bg-white p-5 text-sm text-on-surface shadow-lg outline-none">
           <div className="grid gap-1">
             <AlertDialog.Title className="font-semibold tracking-tight">{title}</AlertDialog.Title>
             <AlertDialog.Description className="text-sm text-on-surface-variant">{description}</AlertDialog.Description>
           </div>
-          <p aria-live="polite" className="text-xs text-muted-foreground">
-            {holding ? "Keep holding to confirm..." : "Hold the delete button for 1 second to confirm."}
-          </p>
-          {holding && (
-            <div
-              role="progressbar"
-              aria-label="Delete confirmation progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.floor(progress)}
-              className="h-1 overflow-hidden rounded-full bg-muted"
-            >
-              <span className="block h-full origin-left bg-destructive" style={{ transform: `scaleX(${progress / 100})` }} />
-            </div>
-          )}
           <div className="flex justify-end gap-2">
             <AlertDialog.Close render={<Button type="button" variant="outline" disabled={mutation.isPending} />}>Cancel</AlertDialog.Close>
             <Button
@@ -162,9 +161,29 @@ export function HoldToDelete({
               onKeyDown={onKeyDown}
               onKeyUp={onKeyUp}
               onClick={onConfirmClick}
-              className="touch-none select-none bg-destructive text-white hover:bg-destructive/90 focus-visible:ring-destructive/40"
+              className="relative isolate overflow-hidden touch-none select-none border-error/40 bg-white text-error hover:border-error/60 hover:bg-error/5 active:bg-error/10 focus-visible:border-error/50 focus-visible:ring-error/30 motion-reduce:transition-none"
             >
-              {mutation.isPending ? "Deleting..." : holding ? "Keep holding..." : buttonLabel}
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 z-0 bg-error ${holding ? "duration-75 ease-linear" : "duration-200 ease-out"} transition-[width] motion-reduce:transition-none`}
+                style={{ width: holding ? `${progress}%` : "0%" }}
+              />
+              <span className="relative z-10">{confirmationLabel}</span>
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center whitespace-nowrap text-on-error ${holding ? "duration-75 ease-linear" : "duration-200 ease-out"} transition-[clip-path] motion-reduce:transition-none`}
+                style={{ clipPath: `inset(0 ${100 - (holding ? progress : 0)}% 0 0)` }}
+              >
+                {confirmationLabel}
+              </span>
+              {holding ? <span
+                role="progressbar"
+                aria-label={`${actionLabel[0].toUpperCase()}${actionLabel.slice(1)} confirmation progress`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.floor(progress)}
+                className="sr-only"
+              /> : null}
             </Button>
           </div>
         </AlertDialog.Popup>

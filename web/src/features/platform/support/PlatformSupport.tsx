@@ -59,7 +59,7 @@ export function CreateSupportTicketDialog({ companies }: { companies: PlatformSu
       triggerClassName="gap-2"
     >
       <div>
-        <label className={labelCls}>Company *</label>
+        <label className={labelCls}>Company <span className="text-error">*</span></label>
         <Select name="organization_id" required>
           <SelectTrigger className="w-full"><SelectValue placeholder="Choose a company" /></SelectTrigger>
           <SelectContent>
@@ -68,12 +68,12 @@ export function CreateSupportTicketDialog({ companies }: { companies: PlatformSu
         </Select>
       </div>
       <div>
-        <label className={labelCls}>Subject *</label>
+        <label className={labelCls}>Subject <span className="text-error">*</span></label>
         <input name="subject" required minLength={4} maxLength={160} className={fieldCls} placeholder="Unable to complete stock count" />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className={labelCls}>Requester *</label>
+          <label className={labelCls}>Requester <span className="text-error">*</span></label>
           <input name="requester_name" required className={fieldCls} />
         </div>
         <div>
@@ -107,7 +107,7 @@ export function CreateSupportTicketDialog({ companies }: { companies: PlatformSu
         </div>
       </div>
       <div>
-        <label className={labelCls}>Initial internal note *</label>
+        <label className={labelCls}>Initial internal note <span className="text-error">*</span></label>
         <textarea name="initial_note" required minLength={10} maxLength={5000} rows={4} className={fieldCls} />
       </div>
     </CrudDialog>
@@ -262,7 +262,7 @@ function AddSupportNoteDialog({ ticketId }: { ticketId: string }) {
     >
       <input type="hidden" name="ticket_id" value={ticketId} />
       <div>
-        <label className={labelCls}>Note *</label>
+        <label className={labelCls}>Note <span className="text-error">*</span></label>
         <textarea name="body" required minLength={3} maxLength={5000} rows={5} className={fieldCls} />
       </div>
     </CrudDialog>

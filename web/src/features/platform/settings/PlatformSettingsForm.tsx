@@ -41,7 +41,7 @@ export function PlatformSettingsForm({ initialSettings }: { initialSettings: Pla
 
   return (
     <div className="flex flex-col gap-5">
-      <SettingsCard title="SANTRACK identity" subtitle="Service name and support contact details.">
+      <SettingsCard title="Identity" subtitle="Service name and support contact details.">
         <div className="grid gap-lg p-lg md:grid-cols-2">
           <label className="grid gap-2 font-body-md text-body-md font-medium">
             Service name

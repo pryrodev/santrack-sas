@@ -154,20 +154,20 @@ function CreateUserDialog() {
         Creates a login for this workspace. Share the email and password with them; they can change it later.
       </p>
       <div>
-        <label className={labelCls}>Full Name *</label>
+        <label className={labelCls}>Full Name <span className="text-error">*</span></label>
         <input name="full_name" required type="text" className={fieldCls} placeholder="Jane Doe" />
       </div>
       <div>
-        <label className={labelCls}>Email *</label>
+        <label className={labelCls}>Email <span className="text-error">*</span></label>
         <input name="email" required type="email" className={fieldCls} placeholder="jane@company.com" />
       </div>
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>Temporary Password *</label>
+          <label className={labelCls}>Temporary Password <span className="text-error">*</span></label>
           <input name="password" required type="text" minLength={6} className={fieldCls} placeholder="min 6 characters" />
         </div>
         <div>
-          <label className={labelCls}>Role *</label>
+          <label className={labelCls}>Role <span className="text-error">*</span></label>
           <select name="role" required className={`${fieldCls} appearance-none`} defaultValue="staff">
             {CREATABLE_ROLES.map((r) => (
               <option key={r.value} value={r.value}>{r.label}</option>

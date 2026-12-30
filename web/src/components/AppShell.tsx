@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import type { UserRole } from "@/lib/supabase/database.types";
 import type { PlatformRole } from "@/lib/admin/permissions";
+import type { PlatformPermission } from "@/lib/admin/permissions";
 import type { TopBarNotification } from "./TopBar";
 
 /**
@@ -16,6 +17,7 @@ export function AppShell({
   children,
   isPlatformAdmin = false,
   platformRoles = [],
+  platformPermissions = [],
   platformName = "SANTRACK",
   workspaceName = "Workspace",
   enabledModules = null,
@@ -29,6 +31,7 @@ export function AppShell({
   children: React.ReactNode;
   isPlatformAdmin?: boolean;
   platformRoles?: PlatformRole[];
+  platformPermissions?: PlatformPermission[];
   platformName?: string;
   workspaceName?: string;
   enabledModules?: string[] | null;
@@ -52,7 +55,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-white text-on-background">
-      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformName={platformName} workspaceName={workspaceName} enabledModules={enabledModules} role={role} />
+      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformPermissions={platformPermissions} platformName={platformName} workspaceName={workspaceName} enabledModules={enabledModules} role={role} />
 
       {open && (
         <button
@@ -64,7 +67,7 @@ export function AppShell({
       )}
 
       <div className="flex-1 md:ml-[248px] min-w-0 flex flex-col bg-white">
-        <TopBar onMenu={() => setOpen((current) => !current)} menuOpen={open} userName={userName} userEmail={userEmail} avatarUrl={avatarUrl} role={role} enabledModules={enabledModules} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} notifications={notifications} activityHref={activityHref} />
+        <TopBar onMenu={() => setOpen((current) => !current)} menuOpen={open} userName={userName} userEmail={userEmail} avatarUrl={avatarUrl} role={role} enabledModules={enabledModules} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformPermissions={platformPermissions} notifications={notifications} activityHref={activityHref} />
         {children}
       </div>
     </div>

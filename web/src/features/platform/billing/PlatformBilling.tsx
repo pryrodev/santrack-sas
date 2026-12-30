@@ -46,7 +46,7 @@ export function CreateBillingPlanDialog() {
       triggerClassName="gap-2"
     >
       <div>
-        <label className={labelCls}>Plan name *</label>
+        <label className={labelCls}>Plan name <span className="text-error">*</span></label>
         <input name="name" required minLength={2} className={fieldCls} placeholder="Business" />
       </div>
       <div>
@@ -91,7 +91,7 @@ function EditBillingPlanDialog({ plan }: { plan: PlatformBillingPlan }) {
     >
       <input type="hidden" name="plan_id" value={plan.id} />
       <div>
-        <label className={labelCls}>Plan name *</label>
+        <label className={labelCls}>Plan name <span className="text-error">*</span></label>
         <input name="name" required minLength={2} defaultValue={plan.name} className={fieldCls} />
       </div>
       <div>

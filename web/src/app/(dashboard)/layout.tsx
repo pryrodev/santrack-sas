@@ -19,10 +19,10 @@ export default async function DashboardLayout({
     getActiveOrg(),
     getPlatformRuntimeSettings(),
   ]);
-  const { isPlatformAdmin, isPlatformSuperAdmin, roles: platformRoles } = platformContext;
+  const { isPlatformAdmin, isPlatformSuperAdmin, roles: platformRoles, permissions: platformPermissions } = platformContext;
   const profile = org ? await getProfile(org.userId) : { fullName: null, avatarUrl: null };
   const canReadWorkspaceActivity = org && (org.role === "owner" || org.role === "admin");
-  const canReadPlatformActivity = hasPlatformPermission(platformRoles, "audit_logs.read");
+  const canReadPlatformActivity = hasPlatformPermission(platformRoles, "audit_logs.read", platformPermissions);
   const [workspaceActivity, platformActivity] = await Promise.all([
     canReadWorkspaceActivity ? getAuditLogs(org.orgId, 5) : Promise.resolve([]),
     canReadPlatformActivity ? getPlatformAuditLogs(5) : Promise.resolve([]),
@@ -34,7 +34,7 @@ export default async function DashboardLayout({
       detail: `${event.company} · ${event.user}`,
       timeLabel: new Date(event.createdAt).toLocaleString(),
       severity: event.severity,
-      href: getPlatformActivityHref(event, platformRoles),
+      href: getPlatformActivityHref(event, platformRoles, platformPermissions),
     }))
     : workspaceActivity.map((event) => ({
       id: `workspace-${event.id}`,
@@ -67,6 +67,7 @@ export default async function DashboardLayout({
     <AppShell
       isPlatformAdmin={isPlatformAdmin}
       platformRoles={platformRoles}
+      platformPermissions={platformPermissions}
       platformName={runtimeSettings.platformName}
       workspaceName={org?.orgName ?? "Workspace"}
       enabledModules={org?.enabledModules ?? null}
@@ -84,27 +85,28 @@ export default async function DashboardLayout({
 function getPlatformActivityHref(
   event: { action: string; targetType: string; targetId: string | null; organizationId: string },
   roles: Parameters<typeof hasPlatformPermission>[0],
+  permissions: Parameters<typeof hasPlatformPermission>[2],
 ) {
   const auditHref = "/platform/audit";
   if (event.action === "billing.subscription.updated" || event.targetType === "billing_plan") {
-    return hasPlatformPermission(roles, "billing.read") ? "/platform/billing" : auditHref;
+    return hasPlatformPermission(roles, "billing.read", permissions) ? "/platform/billing" : auditHref;
   }
   if (event.targetType === "support_ticket") {
-    return hasPlatformPermission(roles, "support.read") && event.targetId
+    return hasPlatformPermission(roles, "support.read", permissions) && event.targetId
       ? `/platform/support/${encodeURIComponent(event.targetId)}`
       : auditHref;
   }
   if (event.targetType === "settings") {
-    return hasPlatformPermission(roles, "settings.manage") ? "/settings?tab=system" : auditHref;
+    return hasPlatformPermission(roles, "settings.manage", permissions) ? "/settings?tab=system" : auditHref;
   }
   if (event.targetType === "platform_user") {
-    return hasPlatformPermission(roles, "platform_admins.read") ? "/settings?tab=roles" : auditHref;
+    return hasPlatformPermission(roles, "platform_admins.read", permissions) ? "/settings?tab=roles" : auditHref;
   }
   if (event.targetType === "company" && event.organizationId) {
-    if (event.action === "company.modules.updated" && hasPlatformPermission(roles, "modules.read")) {
+    if (event.action === "company.modules.updated" && hasPlatformPermission(roles, "modules.read", permissions)) {
       return `/platform/companies?companyId=${encodeURIComponent(event.organizationId)}`;
     }
-    return hasPlatformPermission(roles, "companies.read")
+    return hasPlatformPermission(roles, "companies.read", permissions)
       ? `/platform/companies?companyId=${encodeURIComponent(event.organizationId)}`
       : auditHref;
   }

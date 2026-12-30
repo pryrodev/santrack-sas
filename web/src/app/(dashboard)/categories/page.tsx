@@ -197,7 +197,7 @@ function NewCategoryDialog({ parents }: { parents: CategoryRow[] }) {
   return (
     <CrudDialog triggerLabel="New Category" title="New Category" submitLabel="Create Category" action={createCategory}>
       <div>
-        <label className={labelCls}>Name *</label>
+        <label className={labelCls}>Name <span className="text-error">*</span></label>
         <input name="name" required className={fieldCls} placeholder="Furniture" type="text" />
       </div>
       <div className="grid grid-cols-2 gap-md">

@@ -25,16 +25,12 @@ export async function GET(request: NextRequest) {
   }
 
   if (error) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("error", "Email confirmation failed. Request a new confirmation email and try again.");
-    return NextResponse.redirect(loginUrl);
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   if (type === "invite" || next === "/auth/setup-account") {
     return NextResponse.redirect(new URL("/auth/setup-account", request.url));
   }
 
-  const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("message", "Email confirmed. Sign in to finish creating your workspace.");
-  return NextResponse.redirect(loginUrl);
+  return NextResponse.redirect(new URL("/login", request.url));
 }

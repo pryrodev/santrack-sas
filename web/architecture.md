@@ -167,6 +167,42 @@ Do not make `routeBases`, billing metadata, dependency records, or lifecycle sta
 
 Use events, exported domain services, or read-only projections when domains need to collaborate. Avoid direct access to another module's private tables or internal UI.
 
+### Sales Management implementation contract
+
+Sales Management is the shared business domain for taking, tracking, settling, and reporting sales across different kinds of businesses. POS is one sales channel inside this domain, not a separate owner of sales records.
+
+#### Sales-owned responsibilities
+
+- Own the sales lifecycle: order creation, line items, pricing snapshots, discounts, tax totals, order status, payment balance, settlement references, receipts, and sales returns.
+- Provide the common sales workflows through POS and order-management surfaces. Workspace configuration may adapt the workflow, but must not fork the canonical order model per business type.
+- Own the sales-facing policies and permissions for creating orders, viewing orders, settling payments, and processing returns. Continue to enforce workspace role permissions and the `sales_management` entitlement server-side.
+- Treat customer, product, warehouse, inventory, and finance data as integrations. Sales can store stable references and the snapshots needed to preserve a historical transaction; it does not own those domains' master records.
+
+#### Current implementation baseline
+
+- The persisted sales core is `sales_orders` and `sales_order_items`; the current lifecycle uses `sales_status` (`draft`, `processing`, `completed`, `refunded`, `cancelled`). Payment settlement uses the existing payment account and transaction records.
+- `checkout_sale` creates the order and its items, then directly reads and updates `inventory_levels` and writes `stock_movements` in the same database function. `record_sales_return` also directly updates inventory tables. These are current cross-domain couplings, not the desired long-term ownership boundary.
+- POS currently reads product, price, and stock availability from Inventory-owned records. Orders and reports read sales records; finance/reporting surfaces also query sales records for their projections.
+- Do not claim inventory-independent checkout is implemented today. A sales-only workspace path requires an explicit design for products and fulfillment when Inventory Management is disabled.
+
+#### Inventory integration boundary (coordinate with the Inventory owner)
+
+- Inventory Management owns products/catalog, warehouses, stock balances, and stock movements. Sales must not add new direct writes to those records.
+- Agree on a narrow contract for product lookup/availability and stock commit/return. The contract must define the organization scope, idempotency/reference key, warehouse selection, insufficient-stock response, behavior when Inventory Management is disabled, and the transaction boundary.
+- Preserve atomic sale behavior when stock is tracked: the order must not be committed as successful if its required stock operation fails. The implementation can use a database command or another server-owned integration; the contract matters more than the transport.
+- Returns must distinguish a financial refund from a physical restock. A return can affect one or both domains, with explicit per-line quantities and a durable reference to the originating sale.
+- The existing RPC coupling should be replaced only as a coordinated migration with the Inventory owner. Do not independently rename or alter inventory tables, RPCs, or stock semantics while that work is in progress.
+
+#### First Sales Management delivery sequence
+
+1. Inventory and Sales owners agree on the integration contract above and record the decision here before changing checkout or return persistence.
+2. Consolidate Sales-owned contracts and server operations under `web/src/features/sales/`; route files should compose the feature rather than own business rules. Keep POS as a Sales UI entry point.
+3. Make the order lifecycle and payment balance rules explicit in the sales domain and use them consistently in POS, order list/detail, and sales reporting.
+4. Define workspace-level sales configuration only for actual variation points. Keep settings in `organization_modules.configuration`, validate on write, and use safe defaults for missing keys.
+5. Add the chosen Inventory integration and cover sales-only workspaces, tracked-stock checkout, insufficient stock, partial/full settlement, and returns before enabling any new behavior for existing workspaces.
+
+Items 2–5 are implementation work, not statements that these capabilities or schema fields already exist. Any schema change follows the migration checklist below.
+
 ---
 
 ## 7. Phased Marketplace, Onboarding, and Workspace Experience

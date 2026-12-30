@@ -7,6 +7,6 @@ export type { PlatformPermission, PlatformRole } from "@/lib/admin/permissions";
 
 /** Page guard. Server actions should check hasPlatformPermission directly and return an error. */
 export async function requirePlatformPermission(permission: PlatformPermission): Promise<void> {
-  const { roles } = await getPlatformContext();
-  if (!hasPlatformPermission(roles, permission)) redirect("/dashboard");
+  const { roles, permissions } = await getPlatformContext();
+  if (!hasPlatformPermission(roles, permission, permissions)) redirect("/dashboard");
 }

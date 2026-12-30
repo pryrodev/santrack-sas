@@ -8,6 +8,13 @@ import { getPlatformRuntimeSettings } from "@/lib/admin/data";
 import type { User } from "@supabase/supabase-js";
 
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
+export type AuthActionState = { error?: string; message?: string };
+
+function authErrorMessage(error: unknown, fallback: string) {
+  const message = error instanceof Error ? error.message : "";
+  if (/fetch failed|failed to fetch|network|timeout/i.test(message)) return fallback;
+  return message || fallback;
+}
 
 async function getEmailConfirmationUrl() {
   const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
@@ -60,7 +67,7 @@ function configured() {
   );
 }
 
-export async function signIn(formData: FormData) {
+export async function signIn(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
 
@@ -68,22 +75,32 @@ export async function signIn(formData: FormData) {
   if (!configured()) redirect("/dashboard");
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+  let data: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>["data"];
+  let error: Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>["error"];
+  try {
+    ({ data, error } = await supabase.auth.signInWithPassword({ email, password }));
+  } catch (cause) {
+    return { error: authErrorMessage(cause, "Could not reach the sign-in service. Check your connection and try again.") };
   }
+  if (error) return { error: authErrorMessage(error, "Could not sign in. Try again.") };
+  if (!data.user) return { error: "Could not load your account. Try signing in again." };
 
-  const workspaceError = await completePendingWorkspaceSignup(supabase, data.user);
+  let workspaceError: string | null;
+  try {
+    workspaceError = await completePendingWorkspaceSignup(supabase, data.user);
+  } catch {
+    workspaceError = "Workspace setup could not be completed.";
+  }
   if (workspaceError) {
     await supabase.auth.signOut();
-    redirect(`/login?error=${encodeURIComponent(`Could not finish workspace setup: ${workspaceError}`)}`);
+    return { error: `Could not finish workspace setup: ${workspaceError}` };
   }
 
   revalidatePath("/", "layout");
   redirect("/dashboard");
 }
 
-export async function signUp(formData: FormData) {
+export async function signUp(_previousState: AuthActionState, formData: FormData): Promise<AuthActionState> {
   const email = String(formData.get("email") ?? "");
   const password = String(formData.get("password") ?? "");
   const fullName = String(formData.get("full_name") ?? "");
@@ -91,40 +108,55 @@ export async function signUp(formData: FormData) {
 
   if (!configured()) redirect("/dashboard");
 
-  const platformSettings = await getPlatformRuntimeSettings();
+  let platformSettings: Awaited<ReturnType<typeof getPlatformRuntimeSettings>>;
+  try {
+    platformSettings = await getPlatformRuntimeSettings();
+  } catch (cause) {
+    return { error: authErrorMessage(cause, "Could not verify workspace registration settings. Try again.") };
+  }
   if (platformSettings.maintenanceMode) {
-    redirect("/register?error=Workspace%20registration%20is%20paused%20during%20maintenance.");
+    return { error: "Workspace registration is paused during maintenance." };
   }
   if (!platformSettings.allowWorkspaceSignup) {
-    redirect("/register?error=Workspace%20registration%20is%20currently%20closed.");
+    return { error: "Workspace registration is currently closed." };
   }
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: await getEmailConfirmationUrl(),
-      data: { full_name: fullName, pending_workspace_name: companyName.trim() },
-    },
-  });
-  if (error) {
-    redirect(`/register?error=${encodeURIComponent(error.message)}`);
+  let data: Awaited<ReturnType<typeof supabase.auth.signUp>>["data"];
+  let error: Awaited<ReturnType<typeof supabase.auth.signUp>>["error"];
+  try {
+    ({ data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: await getEmailConfirmationUrl(),
+        data: { full_name: fullName, pending_workspace_name: companyName.trim() },
+      },
+    }));
+  } catch (cause) {
+    return { error: authErrorMessage(cause, "Could not reach the registration service. Check your connection and try again.") };
   }
+  if (error) return { error: authErrorMessage(error, "Could not create your account. Try again.") };
 
   // If email confirmation is disabled we already have a session — create the
   // organization (multi-tenant workspace) and make this user its owner.
   if (data.session && data.user) {
-    const workspaceError = await completePendingWorkspaceSignup(supabase, data.user);
+    let workspaceError: string | null;
+    try {
+      workspaceError = await completePendingWorkspaceSignup(supabase, data.user);
+    } catch {
+      workspaceError = "Workspace setup could not be completed.";
+    }
     if (workspaceError) {
-      redirect(`/register?error=${encodeURIComponent(workspaceError)}`);
+      await supabase.auth.signOut();
+      return { error: `Could not finish workspace setup: ${workspaceError}` };
     }
     revalidatePath("/", "layout");
     redirect("/dashboard");
   }
 
   // Otherwise the user must confirm their email first.
-  redirect("/login?message=Check%20your%20email%20to%20confirm%20your%20account");
+  return { message: "Check your email to confirm your account. You can sign in after confirming." };
 }
 
 export async function signOut() {

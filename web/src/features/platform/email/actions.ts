@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { getPlatformContext } from "@/lib/admin/data";
@@ -22,7 +22,7 @@ export type PlatformEmailValueResult<T> = { ok: true; value: T } | { ok: false; 
 
 async function authorizedContext() {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "settings.manage")) throw new Error("You do not have permission to manage SANTRACK email settings.");
+  if (!hasPlatformPermission(context.roles, "settings.manage", context.permissions)) throw new Error("You do not have permission to manage SANTRACK email settings.");
   if (!context.userId) throw new Error("Sign in to manage SANTRACK email settings.");
   return context;
 }

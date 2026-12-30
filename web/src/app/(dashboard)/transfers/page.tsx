@@ -106,7 +106,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
       triggerClassName="px-lg py-sm rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:opacity-90 transition-opacity flex items-center gap-sm shadow-xs"
     >
       <div>
-        <label className={labelCls}>Product *</label>
+        <label className={labelCls}>Product <span className="text-error">*</span></label>
         <select name="product_id" required className={`${fieldCls} appearance-none`} defaultValue="">
           <option value="" disabled>Select a product…</option>
           {products.map((p) => (
@@ -116,7 +116,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
       </div>
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>From *</label>
+          <label className={labelCls}>From <span className="text-error">*</span></label>
           <select name="from_warehouse_id" required className={`${fieldCls} appearance-none`} defaultValue="">
             <option value="" disabled>Source…</option>
             {warehouses.map((w) => (
@@ -125,7 +125,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
           </select>
         </div>
         <div>
-          <label className={labelCls}>To *</label>
+          <label className={labelCls}>To <span className="text-error">*</span></label>
           <select name="to_warehouse_id" required className={`${fieldCls} appearance-none`} defaultValue="">
             <option value="" disabled>Destination…</option>
             {warehouses.map((w) => (
@@ -135,7 +135,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
         </div>
       </div>
       <div>
-        <label className={labelCls}>Quantity *</label>
+        <label className={labelCls}>Quantity <span className="text-error">*</span></label>
         <input name="quantity" required type="number" min="1" className={fieldCls} placeholder="Units to move" />
       </div>
     </CrudDialog>

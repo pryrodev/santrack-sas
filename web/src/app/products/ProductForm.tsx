@@ -73,11 +73,11 @@ export function ProductForm({
               <h2 className="font-headline-lg text-headline-lg text-on-surface mb-md">General Information</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-md mb-md">
                 <div className="md:col-span-2">
-                  <Label>Product Name *</Label>
+                  <Label>Product Name <span className="text-error">*</span></Label>
                   <input name="name" required defaultValue={initial?.name} className={inputCls} placeholder="e.g. Premium Ergonomic Office Chair" type="text" />
                 </div>
                 <div>
-                  <Label>SKU *</Label>
+                  <Label>SKU <span className="text-error">*</span></Label>
                   <input name="sku" required defaultValue={initial?.sku} className={inputCls} placeholder="e.g. FUR-CHR-001" type="text" />
                 </div>
                 <div>
@@ -104,7 +104,7 @@ export function ProductForm({
                   <p className="font-body-sm text-body-sm text-on-surface-variant mt-xs">What you pay your supplier.</p>
                 </div>
                 <div>
-                  <Label>Retail Price *</Label>
+                  <Label>Retail Price <span className="text-error">*</span></Label>
                   <div className="relative">
                     <span className="absolute left-sm top-1/2 -translate-y-1/2 text-on-surface-variant font-body-md text-body-md">$</span>
                     <input name="retail_price" defaultValue={initial?.retailPrice} className={`${inputCls} pl-xl font-semibold text-primary`} placeholder="0.00" type="number" step="0.01" min="0" />
