@@ -50,6 +50,12 @@ export async function checkout(
   revalidatePath("/finance");
   revalidatePath("/pos");
   revalidatePath("/orders");
+  revalidatePath("/reservations");
+  revalidatePath("/bins");
+  revalidatePath("/variants");
+  revalidatePath("/serials");
+  revalidatePath("/purchases/receiving");
+  revalidatePath("/inventory-valuation");
   return { ok: true, orderNumber: sale.order_number, total: Number(sale.total), due: sale.due };
 }
 export type PayResult = { ok: true } | { ok: false; error: string };

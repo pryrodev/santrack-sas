@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { USER_ID_HEADER } from "@/lib/supabase/constants";
 import type { UserRole } from "@/lib/supabase/database.types";
+import { defaultInventoryFeatureEnabled } from "@/features/platform/modules/inventoryFeatures";
 
 export type ActiveOrg = {
   userId: string;
@@ -13,12 +14,22 @@ export type ActiveOrg = {
   role: UserRole;
   active: boolean;
   enabledModules: string[] | null;
+  moduleFeatureAssignments: { moduleKey: string; featureKey: string; enabled: boolean }[] | null;
   businessProfileComplete: boolean | null;
 };
 
 /** Server-side entitlement check for mutations that may bypass route middleware. */
 export function hasWorkspaceModule(org: ActiveOrg, moduleKey: string): boolean {
   return org.enabledModules?.includes(moduleKey) ?? false;
+}
+
+/** Only features explicitly marked as default-enabled inherit access without an override. */
+export function hasWorkspaceFeature(org: ActiveOrg, moduleKey: string, featureKey: string): boolean {
+  if (!hasWorkspaceModule(org, moduleKey) || !org.moduleFeatureAssignments) return false;
+  const assignment = org.moduleFeatureAssignments.find(
+    (item) => item.moduleKey === moduleKey && item.featureKey === featureKey,
+  );
+  return assignment?.enabled ?? (moduleKey === "inventory_management" && defaultInventoryFeatureEnabled(featureKey));
 }
 
 /**
@@ -51,12 +62,16 @@ export const getActiveOrg = cache(
     if (!membership) return null;
 
     const org = membership.organizations;
-    const [moduleResult, businessProfileResult] = await Promise.all([
+    const [moduleResult, featureResult, businessProfileResult] = await Promise.all([
       supabase
         .from("organization_modules")
         .select("module_key")
         .eq("organization_id", membership.organization_id)
         .eq("enabled", true),
+      supabase
+        .from("organization_module_features")
+        .select("module_key, feature_key, enabled")
+        .eq("organization_id", membership.organization_id),
       membership.role === "owner"
         ? supabase
             .from("organization_business_profiles")
@@ -75,6 +90,15 @@ export const getActiveOrg = cache(
       role: membership.role,
       active: org?.is_active ?? true,
       enabledModules: moduleResult.error ? null : (moduleResult.data ?? []).map((module) => module.module_key),
+      moduleFeatureAssignments: featureResult.error
+        ? featureResult.error.code === "42P01" || featureResult.error.code === "PGRST205"
+          ? []
+          : null
+        : (featureResult.data ?? []).map((feature) => ({
+            moduleKey: feature.module_key,
+            featureKey: feature.feature_key,
+            enabled: feature.enabled,
+          })),
       businessProfileComplete: membership.role === "owner"
         ? businessProfileResult.error ? null : Boolean(businessProfileResult.data)
         : null,

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
 import {
   getProductById,
   getCategoryOptions,
@@ -44,6 +44,7 @@ export default async function EditProductPage({
       brands={brands}
       warehouses={warehouses}
       initial={product}
+      canEditStock={hasWorkspaceFeature(org, "inventory_management", "stocktakes")}
       headerExtra={<DeleteProductButton action={deleteProduct.bind(null, id)} />}
     />
   );

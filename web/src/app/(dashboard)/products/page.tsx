@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { StatCards, type StatCardData } from "@/components/StatCards";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
 import { getProductsWithStock, computeProductStats } from "@/lib/data";
 import { ProductsExplorer } from "./ProductsExplorer";
 
@@ -12,6 +12,7 @@ export default async function ProductsPage() {
   const products = org ? await getProductsWithStock(org.orgId) : [];
   const stats = computeProductStats(products);
   const currency = org?.currency ?? "USD";
+  const canBulkImport = org ? hasWorkspaceFeature(org, "inventory_management", "bulk_import") : false;
   const statCards: StatCardData[] = [
     {
       id: "total-products",
@@ -55,13 +56,15 @@ export default async function ProductsPage() {
               <Icon name="download" size={18} />
               Export
             </button>
-            <Link
-              href="/products/import"
-              className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-xs"
-            >
-              <Icon name="upload_file" size={18} />
-              Import
-            </Link>
+            {canBulkImport ? (
+              <Link
+                href="/products/import"
+                className="flex items-center gap-sm px-md py-sm rounded-lg border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-colors shadow-xs"
+              >
+                <Icon name="upload_file" size={18} />
+                Import
+              </Link>
+            ) : null}
             <Link
               href="/products/new"
               className="flex items-center gap-sm px-md py-sm rounded-lg bg-primary-container text-white font-label-md text-label-md hover:bg-[#059669] transition-colors shadow-xs active:scale-95"

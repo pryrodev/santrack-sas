@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Tabs } from "@base-ui/react/tabs";
 import { useMutation } from "@tanstack/react-query";
@@ -18,9 +18,12 @@ import { SharedDataTable } from "@/components/SharedDataTable";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CrudDialog } from "@/components/CrudDialog";
-import { updateOrganizationModules, updatePlatformModuleCatalog } from "@/lib/admin/actions";
+import { updateOrganizationInventoryFeatures, updateOrganizationModules, updatePlatformModuleCatalog } from "@/lib/admin/actions";
 import type { PlatformModule, PlatformModuleCompany } from "@/lib/admin/data";
+import { INVENTORY_FEATURES } from "./inventoryFeatures";
+import { MODULE_FEATURE_OVERVIEWS } from "./moduleFeatureOverview";
 
 function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canManage: boolean }) {
   const router = useRouter();
@@ -103,7 +106,31 @@ function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canM
   );
 }
 
-function ModuleAssignmentDialog({ company, modules }: { company: PlatformModuleCompany; modules: PlatformModule[] }) {
+function ModuleAssignmentDialog({ company, modules, featureEntitlementsAvailable }: {
+  company: PlatformModuleCompany;
+  modules: PlatformModule[];
+  featureEntitlementsAvailable: boolean;
+}) {
+  const router = useRouter();
+  const [featureModule, setFeatureModule] = useState<PlatformModule | null>(null);
+  const [enabledInventoryFeatures, setEnabledInventoryFeatures] = useState(company.enabledInventoryFeatures);
+  useEffect(() => setEnabledInventoryFeatures(company.enabledInventoryFeatures), [company.enabledInventoryFeatures]);
+  const featureSave = useMutation({
+    mutationFn: async (featureKeys: string[]) => {
+      const result = await updateOrganizationInventoryFeatures({
+        organizationId: company.organizationId,
+        featureKeys,
+      });
+      if (!result.ok) throw new Error(result.error);
+    },
+    onSuccess: () => {
+      setFeatureModule(null);
+      toast.success(`Inventory features saved for ${company.company}.`);
+      router.refresh();
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   return (
     <CrudDialog
       triggerLabel="Manage modules"
@@ -113,34 +140,101 @@ function ModuleAssignmentDialog({ company, modules }: { company: PlatformModuleC
       submitLabel="Save modules"
       action={updateOrganizationModules}
       triggerClassName="h-8 px-3"
+      contentClassName="w-[min(80rem,calc(100vw-2rem))] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-none"
     >
       <input type="hidden" name="organization_id" value={company.organizationId} />
-      <div className="grid gap-2">
+      {featureEntitlementsAvailable ? enabledInventoryFeatures.map((featureKey) => (
+        <input key={featureKey} type="hidden" name="inventory_feature_key" value={featureKey} />
+      )) : null}
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {modules.map((module) => {
           const isEnabled = company.enabledModules.includes(module.key);
           return (
-            <label key={module.key} className="flex items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted">
-              <Checkbox
-                name="module_key"
-                value={module.key}
-                defaultChecked={isEnabled}
-                disabled={!module.available && !isEnabled}
-                className="mt-0.5"
-              />
-              <span className="grid min-w-0 gap-1">
-                <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
-                  {module.name}
-                  {!module.available ? <StatusBadge tone="neutral">Unavailable to add</StatusBadge> : null}
+            <div key={module.key} className="grid gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50">
+              <label className="flex min-w-0 items-start gap-3">
+                <Checkbox
+                  name="module_key"
+                  value={module.key}
+                  defaultChecked={isEnabled}
+                  disabled={!module.available && !isEnabled}
+                  className="mt-0.5"
+                />
+                <span className="grid min-w-0 gap-1">
+                  <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
+                    {module.name}
+                    {!module.available ? <StatusBadge tone="neutral">Unavailable to add</StatusBadge> : null}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{module.description}</span>
+                  {!module.available && isEnabled ? (
+                    <span className="text-xs text-muted-foreground">Uncheck to remove this workspace’s existing access.</span>
+                  ) : null}
                 </span>
-                <span className="text-xs text-muted-foreground">{module.description}</span>
-                {!module.available && isEnabled ? (
-                  <span className="text-xs text-muted-foreground">Uncheck to remove this workspace’s existing access.</span>
-                ) : null}
-              </span>
-            </label>
+              </label>
+              <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setFeatureModule(module)}>
+                {module.key === "inventory_management" ? "Configure features" : "View features"}
+              </Button>
+            </div>
           );
         })}
       </div>
+      {!featureEntitlementsAvailable ? (
+        <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Inventory feature assignments are unavailable until the pending Supabase migration is applied. Module assignments remain available.
+        </p>
+      ) : null}
+      <Dialog open={featureModule !== null} onOpenChange={(open) => { if (!open) setFeatureModule(null); }}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] overflow-y-auto sm:max-w-none">
+          <DialogHeader>
+            <DialogTitle>{featureModule ? `${featureModule.name} features` : "Module features"}</DialogTitle>
+            <DialogDescription>
+              {featureModule?.key === "inventory_management"
+                ? "Choose the Inventory workflows this company can use. Click Done to save these choices. Core product and stock access stays with the Inventory module."
+                : "Review the workflows included in this module. Feature-level assignment is not configured for this module yet."}
+            </DialogDescription>
+          </DialogHeader>
+          {featureModule?.key === "inventory_management" ? (
+            <div className="grid gap-4">
+              {featureEntitlementsAvailable ? (
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {INVENTORY_FEATURES.map((feature) => (
+                    <label key={feature.key} className="flex items-start gap-3 rounded-lg border border-gray-200 p-3 transition-colors hover:bg-gray-50">
+                      <Checkbox
+                        checked={enabledInventoryFeatures.includes(feature.key)}
+                        onCheckedChange={(checked) => setEnabledInventoryFeatures((current) => checked === true
+                          ? [...new Set([...current, feature.key])]
+                          : current.filter((key) => key !== feature.key))}
+                        className="mt-0.5"
+                      />
+                      <span className="grid min-w-0 gap-1">
+                        <span className="text-sm font-medium">{feature.name}</span>
+                        <span className="text-xs text-muted-foreground">{feature.description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(featureModule ? MODULE_FEATURE_OVERVIEWS[featureModule.key] ?? [] : []).map((feature) => (
+                <div key={feature.name} className="grid content-start gap-1 rounded-lg border border-gray-200 p-3">
+                  <span className="text-sm font-medium">{feature.name}</span>
+                  <span className="text-xs text-muted-foreground">{feature.description}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <DialogFooter>
+            {featureModule?.key === "inventory_management" && featureEntitlementsAvailable ? (
+              <Button type="button" disabled={featureSave.isPending} onClick={() => featureSave.mutate(enabledInventoryFeatures)}>
+                {featureSave.isPending ? "Saving…" : "Done"}
+              </Button>
+            ) : (
+              <DialogClose render={<Button type="button" />}>Done</DialogClose>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </CrudDialog>
   );
 }
@@ -149,10 +243,12 @@ export function PlatformModules({
   modules,
   companies,
   canManage,
+  featureEntitlementsAvailable,
 }: {
   modules: PlatformModule[];
   companies: PlatformModuleCompany[];
   canManage: boolean;
+  featureEntitlementsAvailable: boolean;
 }) {
   const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
   const moduleName = new Map(modules.map((module) => [module.key, module.name] as const));
@@ -190,9 +286,13 @@ export function PlatformModules({
       id: "manage",
       header: "",
       enableSorting: false,
-      cell: ({ row }: { row: { original: PlatformModuleCompany } }) => <ModuleAssignmentDialog company={row.original} modules={modules} />,
+      cell: ({ row }: { row: { original: PlatformModuleCompany } }) => <ModuleAssignmentDialog
+        company={row.original}
+        modules={modules}
+        featureEntitlementsAvailable={featureEntitlementsAvailable}
+      />,
     } satisfies ColumnDef<DataGridFeatures, PlatformModuleCompany>] : []),
-  ], [canManage, moduleName, modules]);
+  ], [canManage, featureEntitlementsAvailable, moduleName, modules]);
   const table = useTable({
     features: dataGridFeatures,
     data: companies,
@@ -229,6 +329,11 @@ export function PlatformModules({
             Control which modules can be assigned and which are enabled for newly created companies. Existing workspace assignments are managed separately.
           </p>
         </header>
+        {!featureEntitlementsAvailable ? (
+          <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            Inventory feature assignments are unavailable until the pending Supabase migration is applied. Module assignments remain available.
+          </p>
+        ) : null}
         {modules.length ? (
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {modules.map((module) => (

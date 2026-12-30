@@ -42,6 +42,7 @@ export function CrudDialog({
   triggerId,
   description,
   invalidateQueryKey,
+  contentClassName,
 }: {
   triggerLabel: string;
   triggerIcon?: string;
@@ -53,6 +54,7 @@ export function CrudDialog({
   triggerId?: string;
   description?: string;
   invalidateQueryKey?: QueryKey;
+  contentClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const queryClient = useQueryClient();
@@ -95,7 +97,7 @@ export function CrudDialog({
       >
         <Icon name={triggerIcon} size={18} /> {triggerLabel}
       </DialogTrigger>
-      <DialogContent showCloseButton={!pending}>
+      <DialogContent showCloseButton={!pending} className={contentClassName}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}

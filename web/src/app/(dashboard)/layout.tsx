@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getPlatformAuditLogs, getPlatformContext, getPlatformRuntimeSettings } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
+import { INVENTORY_FEATURES } from "@/features/platform/modules/inventoryFeatures";
 import { getAuditLogs, getProfile } from "@/lib/data";
 import { signOut } from "@/lib/auth/actions";
 import { PATHNAME_HEADER } from "@/lib/supabase/constants";
@@ -71,6 +72,9 @@ export default async function DashboardLayout({
       platformName={runtimeSettings.platformName}
       workspaceName={org?.orgName ?? "Workspace"}
       enabledModules={org?.enabledModules ?? null}
+      enabledFeatures={org
+        ? INVENTORY_FEATURES.filter((feature) => hasWorkspaceFeature(org, "inventory_management", feature.key)).map((feature) => feature.key)
+        : []}
       userName={profile.fullName ?? org?.orgName ?? "You"}
       avatarUrl={profile.avatarUrl}
       role={org?.role}

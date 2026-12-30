@@ -8,6 +8,8 @@ export type NavItem = {
   roles?: UserRole[];
   /** Business modules required before workspace members can open this route. */
   moduleKeys?: string[];
+  /** Inventory feature required before workspace members can see this route. */
+  featureKey?: string;
   /** When true the route isn't built yet — rendered as a non-navigating stub. */
   stub?: boolean;
 };
@@ -36,21 +38,21 @@ export const navGroups: NavGroup[] = [
     title: "Catalog",
     items: [
       { label: "Products", icon: "inventory_2", href: "/products", moduleKeys: ["inventory_management"] },
-      { label: "Categories", icon: "category", href: "/categories", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Brands", icon: "sell", href: "/brands", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Units", icon: "straighten", href: "/units", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Bundles", icon: "widgets", href: "/bundles", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Barcodes", icon: "qr_code_2", href: "/barcodes", roles: MGR, moduleKeys: ["inventory_management"] },
+      { label: "Categories", icon: "category", href: "/categories", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "category_management" },
+      { label: "Brands", icon: "sell", href: "/brands", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "brand_management" },
+      { label: "Units", icon: "straighten", href: "/units", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "unit_management" },
+      { label: "Bundles", icon: "widgets", href: "/bundles", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "product_bundles" },
+      { label: "Barcodes", icon: "qr_code_2", href: "/barcodes", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "barcode_labels" },
     ],
   },
   {
     title: "Inventory",
     items: [
       { label: "Warehouses", icon: "warehouse", href: "/warehouse", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Locations", icon: "location_on", href: "/locations", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Stock Movements", icon: "sync_alt", href: "/stock-movements", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Transfers", icon: "swap_horiz", href: "/transfers", roles: MGR, moduleKeys: ["inventory_management"] },
-      { label: "Stocktake", icon: "fact_check", href: "/stocktake", roles: MGR, moduleKeys: ["inventory_management"] },
+      { label: "Locations", icon: "location_on", href: "/locations", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "warehouse_locations" },
+      { label: "Stock Movements", icon: "sync_alt", href: "/stock-movements", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "stock_history" },
+      { label: "Transfers", icon: "swap_horiz", href: "/transfers", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "stock_transfers" },
+      { label: "Stocktake", icon: "fact_check", href: "/stocktake", roles: MGR, moduleKeys: ["inventory_management"], featureKey: "stocktakes" },
     ],
   },
   {

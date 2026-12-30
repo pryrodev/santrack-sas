@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature, hasWorkspaceModule } from "@/lib/org";
 import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -15,6 +15,7 @@ export async function recordStocktake(formData: FormData): Promise<ActionResult>
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage inventory." };
   if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "stocktakes")) return { ok: false, error: "Stocktakes are not enabled for this workspace." };
 
   const productId = String(formData.get("product_id") ?? "");
   const warehouseId = String(formData.get("warehouse_id") ?? "");
@@ -40,6 +41,10 @@ export async function recordStocktake(formData: FormData): Promise<ActionResult>
   revalidatePath("/products");
   revalidatePath("/warehouse");
   revalidatePath("/stock-movements");
+  revalidatePath("/bins");
+  revalidatePath("/variants");
+  revalidatePath("/serials");
+  revalidatePath("/inventory-valuation");
   return { ok: true };
 }
 
@@ -51,23 +56,34 @@ export async function transferStock(formData: FormData): Promise<ActionResult> {
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage inventory." };
   if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "stock_transfers")) return { ok: false, error: "Stock transfers are not enabled for this workspace." };
 
   const productId = String(formData.get("product_id") ?? "");
   const fromId = String(formData.get("from_warehouse_id") ?? "");
   const toId = String(formData.get("to_warehouse_id") ?? "");
   const qty = parseInt(String(formData.get("quantity") ?? ""), 10);
+  const unitConversionId = String(formData.get("unit_conversion_id") ?? "").trim();
 
   if (!productId || !fromId || !toId) return { ok: false, error: "Select product, source and destination." };
   if (fromId === toId) return { ok: false, error: "Source and destination must differ." };
   if (!Number.isFinite(qty) || qty <= 0) return { ok: false, error: "Enter a valid quantity." };
 
   const supabase = await createClient();
+  let baseQuantity = qty;
+  if (unitConversionId) {
+    if (!hasWorkspaceFeature(org, "inventory_management", "unit_conversions")) return { ok: false, error: "Unit conversions are not enabled for this workspace." };
+    const { data: conversion, error: conversionError } = await supabase.from("product_unit_conversions")
+      .select("product_id, base_units_per_pack, is_active").eq("organization_id", org.orgId).eq("id", unitConversionId).maybeSingle();
+    if (conversionError || !conversion || !conversion.is_active || conversion.product_id !== productId) return { ok: false, error: "Choose an active pack size for the selected product." };
+    baseQuantity = qty * conversion.base_units_per_pack;
+    if (!Number.isSafeInteger(baseQuantity)) return { ok: false, error: "Converted stock quantity is too large." };
+  }
   const ref = `TRF-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
   const { error } = await supabase.rpc("apply_inventory_operations", {
     p_organization_id: org.orgId,
     p_operations: [
-      { product_id: productId, warehouse_id: fromId, operation: "subtract", movement_type: "transfer", quantity: qty, reference: `${ref} (out)` },
-      { product_id: productId, warehouse_id: toId, operation: "add", movement_type: "transfer", quantity: qty, reference: `${ref} (in)` },
+      { product_id: productId, warehouse_id: fromId, operation: "subtract", movement_type: "transfer", quantity: baseQuantity, reference: `${ref} (out)` },
+      { product_id: productId, warehouse_id: toId, operation: "add", movement_type: "transfer", quantity: baseQuantity, reference: `${ref} (in)` },
     ],
   });
   if (error) return { ok: false, error: error.message };
@@ -76,6 +92,10 @@ export async function transferStock(formData: FormData): Promise<ActionResult> {
   revalidatePath("/products");
   revalidatePath("/warehouse");
   revalidatePath("/stock-movements");
+  revalidatePath("/bins");
+  revalidatePath("/variants");
+  revalidatePath("/serials");
+  revalidatePath("/inventory-valuation");
   return { ok: true };
 }
 
@@ -142,7 +162,7 @@ export async function returnToSupplier(formData: FormData): Promise<ActionResult
       product_id: productId,
       warehouse_id: warehouseId,
       operation: "subtract",
-      movement_type: "adjustment",
+      movement_type: "supplier_return",
       quantity: qty,
       reference: `${ref} — ${reason} (return to supplier)`,
     }],

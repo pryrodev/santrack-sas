@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
+import { createClient } from "@/lib/supabase/server";
 import { getProductsWithStock, getCustomers } from "@/lib/data";
 import { getActiveAccounts } from "@/lib/accounts/data";
 import { canSettlePayments } from "@/lib/rbac";
@@ -32,8 +33,15 @@ export default async function PosPage() {
   const [products, accounts, customers] = org
     ? await Promise.all([getProductsWithStock(org.orgId), getActiveAccounts(org.orgId), getCustomers(org.orgId)])
     : [[], [], []];
-  const catalog: CatalogItem[] = products.map((p) => ({
+  const conversionEnabled = org ? hasWorkspaceFeature(org, "inventory_management", "unit_conversions") : false;
+  const supabase = org && conversionEnabled ? await createClient() : null;
+  const { data: conversions } = supabase
+    ? await supabase.from("product_unit_conversions").select("id, product_id, name, code, base_units_per_pack").eq("organization_id", org!.orgId).eq("is_active", true)
+    : { data: [] };
+  const baseCatalog: CatalogItem[] = products.map((p) => ({
     id: p.id,
+    productId: p.id,
+    baseUnitsPerSale: 1,
     name: p.name,
     sku: p.sku,
     barcode: p.barcode,
@@ -43,6 +51,26 @@ export default async function PosPage() {
     imageUrl: p.imageUrl,
     available: p.qty,
   }));
+  const productById = new Map(products.map((product) => [product.id, product]));
+  const packCatalog: CatalogItem[] = (conversions ?? []).flatMap((conversion) => {
+    const product = productById.get(conversion.product_id);
+    if (!product) return [];
+    const factor = conversion.base_units_per_pack;
+    return [{
+      id: `${product.id}::${conversion.id}`,
+      productId: product.id,
+      baseUnitsPerSale: factor,
+      name: `${product.name} · ${conversion.name}`,
+      sku: `${product.sku}-${conversion.code}`,
+      barcode: null,
+      category: product.category,
+      price: product.price * factor,
+      status: Math.floor(product.qty / factor) <= 0 ? "out" as const : Math.floor(product.qty / factor) <= 3 ? "low" as const : "in" as const,
+      imageUrl: product.imageUrl,
+      available: Math.floor(product.qty / factor),
+    }];
+  });
+  const catalog = [...baseCatalog, ...packCatalog];
   const canPay = org ? canSettlePayments(org.role) : false;
 
   return (

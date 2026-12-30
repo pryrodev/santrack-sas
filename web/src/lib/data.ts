@@ -13,10 +13,12 @@ export type ProductRow = {
   sku: string;
   barcode: string | null;
   price: number;
+  costPrice: number;
   category: string;
   brand: string;
   qty: number;
   minStock: number;
+  reorderPoint: number;
   status: StockStatus;
   bar: number; // 0-100 for the stock-level bar
   imageUrl: string | null;
@@ -28,7 +30,9 @@ type RawProduct = {
   sku: string;
   barcode: string | null;
   retail_price: number;
+  cost_price: number;
   min_stock: number;
+  reorder_point: number;
   image_url: string | null;
   categories: { name: string } | null;
   brands: { name: string } | null;
@@ -47,7 +51,7 @@ export async function getProductsWithStock(orgId: string): Promise<ProductRow[]>
   const { data } = await supabase
     .from("products")
     .select(
-      "id, name, sku, barcode, retail_price, min_stock, image_url, categories(name), brands(name), inventory_levels(quantity)",
+      "id, name, sku, barcode, retail_price, cost_price, min_stock, reorder_point, image_url, categories(name), brands(name), inventory_levels(quantity)",
     )
     .eq("organization_id", orgId)
     .order("created_at", { ascending: true });
@@ -68,10 +72,12 @@ export async function getProductsWithStock(orgId: string): Promise<ProductRow[]>
       sku: p.sku,
       barcode: p.barcode,
       price: p.retail_price,
+      costPrice: p.cost_price,
       category: p.categories?.name ?? "—",
       brand: p.brands?.name ?? "—",
       qty,
       minStock: p.min_stock,
+      reorderPoint: p.reorder_point,
       status,
       bar,
       imageUrl: p.image_url,
@@ -616,7 +622,7 @@ function fmtTime(iso: string): string {
 // ---------------------------------------------------------------------------
 // Stock movements (audit trail)
 // ---------------------------------------------------------------------------
-export type MovementType = "receiving" | "sale" | "transfer" | "adjustment" | "damage" | "lost" | "return";
+export type MovementType = "receiving" | "sale" | "transfer" | "supplier_return" | "adjustment" | "damage" | "lost" | "return";
 
 export type MovementRow = {
   id: string;

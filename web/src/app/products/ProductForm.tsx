@@ -21,6 +21,7 @@ export function ProductForm({
   warehouses,
   initial,
   headerExtra,
+  canEditStock = true,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   title: string;
@@ -32,6 +33,7 @@ export function ProductForm({
   warehouses: WarehouseOption[];
   initial?: ProductEdit | null;
   headerExtra?: React.ReactNode;
+  canEditStock?: boolean;
 }) {
   return (
     <form action={action} className="bg-background text-on-background min-h-screen flex flex-col">
@@ -138,6 +140,11 @@ export function ProductForm({
               </div>
 
               <p className="font-label-md text-label-md text-on-surface-variant mb-sm">Quantity per warehouse</p>
+              {initial && !canEditStock ? (
+                <p className="mb-sm rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs text-gray-600">
+                  Stock quantities are read-only. The platform admin has not enabled Stocktakes for this workspace.
+                </p>
+              ) : null}
               <div className="space-y-sm">
                 {warehouses.length === 0 ? (
                   <p className="font-body-sm text-body-sm text-on-surface-variant py-sm">
@@ -155,9 +162,10 @@ export function ProductForm({
                       </div>
                       <div className="w-32">
                         <input
-                          name={`qty_${w.id}`}
+                          name={initial && !canEditStock ? undefined : `qty_${w.id}`}
                           defaultValue={initial?.stock[w.id] ?? 0}
-                          className="w-full bg-surface border border-outline-variant rounded-sm p-sm text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent font-body-md text-body-md text-center"
+                          readOnly={Boolean(initial && !canEditStock)}
+                          className={`w-full border border-outline-variant rounded-sm p-sm font-body-md text-body-md text-center ${initial && !canEditStock ? "bg-gray-50 text-gray-500" : "bg-surface text-on-surface focus:outline-hidden focus:ring-2 focus:ring-primary focus:border-transparent"}`}
                           placeholder="Qty"
                           type="number"
                           min="0"

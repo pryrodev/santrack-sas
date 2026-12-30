@@ -63,6 +63,7 @@ export function Sidebar({
   platformName = "SANTRACK",
   workspaceName = "Workspace",
   enabledModules = null,
+  enabledFeatures = null,
   role,
 }: {
   open: boolean;
@@ -73,6 +74,7 @@ export function Sidebar({
   platformName?: string;
   workspaceName?: string;
   enabledModules?: string[] | null;
+  enabledFeatures?: string[] | null;
   role?: UserRole;
 }) {
   const pathname = usePathname();
@@ -84,6 +86,7 @@ export function Sidebar({
       items: g.items.filter((item) =>
         roleCan(role, item.roles)
         && (!item.moduleKeys || item.moduleKeys.every((key) => enabledModules?.includes(key)))
+        && (!item.featureKey || enabledFeatures?.includes(item.featureKey))
       ),
     }))
     .filter((g) => g.items.length > 0);

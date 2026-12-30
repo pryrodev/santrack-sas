@@ -6,6 +6,7 @@ import { getActiveOrg } from "@/lib/org";
 import { getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission, PLATFORM_PERMISSIONS, type PlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 import type { Json } from "@/lib/supabase/database.types";
+import { INVENTORY_FEATURES, isInventoryFeatureKey } from "@/features/platform/modules/inventoryFeatures";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
@@ -482,6 +483,7 @@ export async function updateOrganizationModules(formData: FormData): Promise<Act
   }
   const organizationId = String(formData.get("organization_id") ?? "");
   const selectedKeys = [...new Set(formData.getAll("module_key").map((value) => String(value)))];
+  const selectedInventoryFeatures = [...new Set(formData.getAll("inventory_feature_key").map((value) => String(value)))];
   if (!organizationId) return { ok: false, error: "Select a company." };
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: MISSING_KEY };
@@ -501,7 +503,31 @@ export async function updateOrganizationModules(formData: FormData): Promise<Act
   })) {
     return { ok: false, error: "One or more selected modules are unavailable for new workspace assignments." };
   }
+  if (selectedInventoryFeatures.some((key) => !isInventoryFeatureKey(key))) {
+    return { ok: false, error: "One or more Inventory features are invalid." };
+  }
   const selected = new Set(selectedKeys);
+  const [featureCatalogCheck, featureAssignmentCheck] = await Promise.all([
+    admin.from("platform_module_features").select("feature_key").eq("module_key", "inventory_management"),
+    admin.from("organization_module_features").select("feature_key").eq("organization_id", organizationId).limit(1),
+  ]);
+  const isMissingFeatureTable = (error: { code?: string } | null) =>
+    error?.code === "42P01" || error?.code === "PGRST205";
+  const featureTableMissing = isMissingFeatureTable(featureCatalogCheck.error)
+    || isMissingFeatureTable(featureAssignmentCheck.error);
+  if ((featureCatalogCheck.error && !isMissingFeatureTable(featureCatalogCheck.error))
+    || (featureAssignmentCheck.error && !isMissingFeatureTable(featureAssignmentCheck.error))) {
+    return { ok: false, error: "Could not check Inventory feature assignments." };
+  }
+  if (featureTableMissing && selectedInventoryFeatures.length) {
+    return { ok: false, error: "Apply the Inventory feature migration before assigning Inventory features." };
+  }
+  if (!featureTableMissing) {
+    const catalogKeys = new Set((featureCatalogCheck.data ?? []).map((feature) => feature.feature_key));
+    if (INVENTORY_FEATURES.some((feature) => !catalogKeys.has(feature.key))) {
+      return { ok: false, error: "The Inventory feature catalog migration is incomplete. Apply the pending migration and retry." };
+    }
+  }
   const updates = [...modulesByKey.values()].map((module) => ({
     module_key: module.module_key,
     organization_id: organizationId,
@@ -515,13 +541,86 @@ export async function updateOrganizationModules(formData: FormData): Promise<Act
     const { error } = await admin.from("organization_modules").upsert(updates, { onConflict: "organization_id,module_key" });
     if (error) return { ok: false, error: error.message };
   }
+  const enabledInventoryFeatures = new Set(selectedInventoryFeatures);
+  if (!featureTableMissing) {
+    const featureRows = INVENTORY_FEATURES.map((feature) => ({
+      organization_id: organizationId,
+      module_key: "inventory_management",
+      feature_key: feature.key,
+      enabled: enabledInventoryFeatures.has(feature.key),
+      assigned_by: context.userId,
+      updated_at: new Date().toISOString(),
+    }));
+    const { error } = await admin.from("organization_module_features").upsert(featureRows, {
+      onConflict: "organization_id,module_key,feature_key",
+    });
+    if (error) return { ok: false, error: error.message };
+  }
   await recordPlatformAudit(admin, {
     actorUserId: context.userId,
     action: "company.modules.updated",
     summary: `Updated business modules for company ${organizationId}`,
     targetType: "company",
     targetId: organizationId,
-    details: { enabledModules: selectedKeys },
+    details: {
+      enabledModules: selectedKeys,
+      enabledInventoryFeatures: selectedInventoryFeatures,
+    },
+  });
+  revalidatePath("/platform/modules");
+  revalidatePath("/platform/companies");
+  return { ok: true };
+}
+
+export async function updateOrganizationInventoryFeatures(input: {
+  organizationId: string;
+  featureKeys: string[];
+}): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "modules.manage", context.permissions)) {
+    return { ok: false, error: "You do not have permission to manage Inventory features." };
+  }
+  if (!input || typeof input.organizationId !== "string" || !input.organizationId.trim()) {
+    return { ok: false, error: "Select a company." };
+  }
+  if (!Array.isArray(input.featureKeys) || input.featureKeys.some((key) => typeof key !== "string" || !isInventoryFeatureKey(key))) {
+    return { ok: false, error: "One or more Inventory features are invalid." };
+  }
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const organizationId = input.organizationId.trim();
+  const { data: organization, error: organizationError } = await admin
+    .from("organizations").select("id").eq("id", organizationId).maybeSingle();
+  if (organizationError || !organization) return { ok: false, error: "Company not found." };
+  const { data: catalog, error: catalogError } = await admin
+    .from("platform_module_features").select("feature_key").eq("module_key", "inventory_management");
+  if (catalogError) return { ok: false, error: "Could not load the Inventory feature catalog." };
+  const catalogKeys = new Set((catalog ?? []).map((row) => row.feature_key));
+  if (INVENTORY_FEATURES.some((feature) => !catalogKeys.has(feature.key))) {
+    return { ok: false, error: "The Inventory feature catalog migration is incomplete. Apply the pending migration and retry." };
+  }
+
+  const enabled = new Set(input.featureKeys);
+  const { error } = await admin.from("organization_module_features").upsert(
+    INVENTORY_FEATURES.map((feature) => ({
+      organization_id: organizationId,
+      module_key: "inventory_management",
+      feature_key: feature.key,
+      enabled: enabled.has(feature.key),
+      assigned_by: context.userId,
+      updated_at: new Date().toISOString(),
+    })),
+    { onConflict: "organization_id,module_key,feature_key" },
+  );
+  if (error) return { ok: false, error: error.message };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "company.inventory_features.updated",
+    summary: `Updated Inventory features for company ${organizationId}`,
+    targetType: "company",
+    targetId: organizationId,
+    details: { enabledInventoryFeatures: [...enabled] },
   });
   revalidatePath("/platform/modules");
   revalidatePath("/platform/companies");

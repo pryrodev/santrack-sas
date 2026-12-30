@@ -1,10 +1,11 @@
 import { Icon } from "@/components/Icon";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
 import { DeleteButton } from "@/components/DeleteButton";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { getUnits } from "@/lib/data";
 import { createUnit, deleteUnit } from "@/lib/config/actions";
+import Link from "next/link";
 
 export const metadata = { title: "Units of Measure — SANTRACK" };
 
@@ -12,6 +13,7 @@ export default async function UnitsPage() {
   await requireRole(["owner", "admin", "manager"]);
   const org = await getActiveOrg();
   const units = org ? await getUnits(org.orgId) : [];
+  const canUseConversions = org ? hasWorkspaceFeature(org, "inventory_management", "unit_conversions") : false;
 
   return (
     <main className="p-md md:p-lg xl:p-xl max-w-container-max mx-auto w-full">
@@ -24,7 +26,10 @@ export default async function UnitsPage() {
             Configure product measurement definitions used across your catalog.
           </p>
         </div>
-        <NewUnitDialog />
+        <div className="flex flex-wrap gap-sm">
+          {canUseConversions ? <Link href="/unit-conversions" className="inline-flex items-center gap-xs rounded-lg border border-outline-variant px-md py-sm font-label-md text-label-md text-on-surface hover:bg-surface-container"><Icon name="sync_alt" size={18} /> Pack conversions</Link> : null}
+          <NewUnitDialog />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

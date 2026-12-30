@@ -13,6 +13,12 @@ const MODULE_NAMES: Record<string, string> = {
   ai_intelligence: "AI Intelligence",
   business_reporting: "Business Reporting",
 };
+const FEATURE_NAMES: Record<string, string> = {
+  stocktakes: "Stocktakes",
+  stock_transfers: "Stock transfers",
+  stock_history: "Stock movement history",
+  bulk_import: "Bulk product import",
+};
 
 const linkStyle = {
   boxSizing: "border-box" as const,
@@ -36,10 +42,11 @@ const linkStyle = {
 export default async function ModuleUnavailablePage({
   searchParams,
 }: {
-  searchParams: Promise<{ module?: string }>;
+  searchParams: Promise<{ module?: string; feature?: string }>;
 }) {
-  const { module } = await searchParams;
+  const { module, feature } = await searchParams;
   const moduleName = module ? MODULE_NAMES[module] ?? "Module" : "Module";
+  const featureName = feature ? FEATURE_NAMES[feature] : undefined;
   const context = await getPlatformContext();
   const canManageModules = hasPlatformPermission(context.roles, "modules.manage", context.permissions);
 
@@ -87,7 +94,7 @@ export default async function ModuleUnavailablePage({
             fontWeight: 600,
           }}
         >
-          Module not enabled
+          {featureName ? "Feature not enabled" : "Module not enabled"}
         </div>
         <h1
           id="module-unavailable-title"
@@ -99,10 +106,10 @@ export default async function ModuleUnavailablePage({
             overflowWrap: "anywhere",
           }}
         >
-          {moduleName} isnâ€™t enabled
+          {featureName ? `${featureName} isn’t enabled` : `${moduleName} isn’t enabled`}
         </h1>
         <p style={{ margin: 0, color: "#3c4a42", fontSize: 16, lineHeight: 1.6, overflowWrap: "anywhere" }}>
-          This workspace doesnâ€™t currently have access to {moduleName === "Module" ? "this module" : moduleName}. Contact the SANTRACK team to add it.
+          This workspace doesn’t currently have access to {featureName ?? (moduleName === "Module" ? "this module" : moduleName)}. Contact the SANTRACK team to add it.
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 24 }}>
           <Link href="/dashboard" style={linkStyle}>
