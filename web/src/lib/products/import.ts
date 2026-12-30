@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature, hasWorkspaceModule } from "@/lib/org";
 
 export type ImportRow = { item: string; godown: string; quantity: number; rate: number };
 export type ImportResult =
@@ -27,6 +27,7 @@ export async function importProducts(rows: ImportRow[]): Promise<ImportResult> {
     return { ok: false, error: "Only owners, admins and managers can import products." };
   }
   if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "bulk_import")) return { ok: false, error: "Bulk product import is not enabled for this workspace." };
   const clean = rows.filter((r) => r.item && r.item.trim());
   if (clean.length === 0) return { ok: false, error: "No valid product rows found." };
   if (clean.length > 5000) return { ok: false, error: "Too many rows (max 5000 per import)." };

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
 import { requireRole } from "@/lib/rbac";
 import { AddWarehouseDialog } from "@/components/AddWarehouseDialog";
 import {
@@ -25,6 +25,15 @@ export default async function WarehousePage() {
     : [[], []];
   const currency = org?.currency ?? "USD";
   const lowStock = products.filter((p) => p.status === "low" || p.status === "out");
+  const canPlanReplenishment = org ? hasWorkspaceFeature(org, "inventory_management", "replenishment_planning") : false;
+  const canViewValuation = org ? hasWorkspaceFeature(org, "inventory_management", "inventory_valuation") : false;
+  const canManageReservations = org ? hasWorkspaceFeature(org, "inventory_management", "stock_reservations") : false;
+  const canViewBins = org ? hasWorkspaceFeature(org, "inventory_management", "bin_locations") : false;
+  const canViewVariants = org ? hasWorkspaceFeature(org, "inventory_management", "product_variants") : false;
+  const canViewSerials = org ? hasWorkspaceFeature(org, "inventory_management", "serial_tracking") : false;
+  const canManageQuality = org ? hasWorkspaceFeature(org, "inventory_management", "quality_control") : false;
+  const canTransferStock = org ? hasWorkspaceFeature(org, "inventory_management", "stock_transfers") : false;
+  const canManageLocations = org ? hasWorkspaceFeature(org, "inventory_management", "warehouse_locations") : false;
 
   return (
     <div className="p-md md:p-gutter max-w-container-max mx-auto w-full flex flex-col gap-gutter">
@@ -37,14 +46,27 @@ export default async function WarehousePage() {
           </p>
         </div>
         <div className="flex gap-md w-full sm:w-auto">
-          <Link
-            href="/transfers"
-            className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline text-on-surface rounded-lg hover:bg-surface-container hover:border-outline-variant transition-all font-label-md text-label-md font-semibold"
-          >
-            <Icon name="sync_alt" />
-            Transfer Stock
-          </Link>
-          <AddWarehouseDialog triggerClassName="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 bg-primary text-on-primary rounded-lg hover:bg-primary/90 shadow-xs transition-all font-label-md text-label-md font-semibold" />
+          {canPlanReplenishment ? (
+            <Link href="/replenishment" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold">
+              <Icon name="shopping_cart" /> Replenishment
+            </Link>
+          ) : null}
+          {canViewValuation ? <Link href="/inventory-valuation" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="account_balance_wallet" /> Valuation</Link> : null}
+          {canManageReservations ? <Link href="/reservations" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="bookmark" /> Reservations</Link> : null}
+          {canViewBins ? <Link href="/bins" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="warehouse" /> Bins</Link> : null}
+          {canViewVariants ? <Link href="/variants" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="category" /> Variants</Link> : null}
+          {canViewSerials ? <Link href="/serials" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="qr_code_2" /> Serials</Link> : null}
+          {canManageQuality ? <Link href="/quality-holds" className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline-variant text-on-surface rounded-lg hover:bg-surface-container transition-all font-label-md text-label-md font-semibold"><Icon name="fact_check" /> Quality holds</Link> : null}
+          {canTransferStock ? (
+            <Link
+              href="/transfers"
+              className="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 border border-outline text-on-surface rounded-lg hover:bg-surface-container hover:border-outline-variant transition-all font-label-md text-label-md font-semibold"
+            >
+              <Icon name="sync_alt" />
+              Transfer Stock
+            </Link>
+          ) : null}
+          {canManageLocations ? <AddWarehouseDialog triggerClassName="flex-1 sm:flex-none flex items-center justify-center gap-sm px-lg py-3 bg-primary text-on-primary rounded-lg hover:bg-primary/90 shadow-xs transition-all font-label-md text-label-md font-semibold" /> : null}
         </div>
       </div>
 

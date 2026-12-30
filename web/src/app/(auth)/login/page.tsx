@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { signIn } from "@/lib/auth/actions";
+import { PasswordField } from "./PasswordField";
 
 export const metadata = { title: "Sign in — SANTRACK" };
 
@@ -65,13 +66,7 @@ export default async function LoginPage({
                 type="email"
                 placeholder="admin@company.com"
               />
-              <Field
-                id="password"
-                label="Password"
-                icon="lock"
-                type="password"
-                placeholder="••••••••"
-              />
+              <PasswordField />
 
               <div className="flex items-center justify-between mt-sm">
                 <div className="flex items-center">

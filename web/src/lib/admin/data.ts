@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { USER_ID_HEADER } from "@/lib/supabase/constants";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { hasPlatformPermission, PLATFORM_ROLES, type PlatformRole } from "@/lib/admin/permissions";
+import { INVENTORY_FEATURES } from "@/features/platform/modules/inventoryFeatures";
 
 /**
  * Resolves the current user id and platform role memberships from request context.
@@ -277,22 +278,35 @@ export type PlatformModuleCompany = {
   company: string;
   companyActive: boolean;
   enabledModules: string[];
+  enabledInventoryFeatures: string[];
 };
+
+function isMissingModuleFeatureTable(error: { code?: string } | null): boolean {
+  return error?.code === "42P01" || error?.code === "PGRST205";
+}
 
 export async function getPlatformModuleData(): Promise<{
   modules: PlatformModule[];
   companies: PlatformModuleCompany[];
+  featureEntitlementsAvailable: boolean;
 }> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "modules.read")) return { modules: [], companies: [] };
+  if (!hasPlatformPermission(context.roles, "modules.read")) return { modules: [], companies: [], featureEntitlementsAvailable: false };
   const admin = createAdminClient();
-  if (!admin) return { modules: [], companies: [] };
-  const [moduleResult, organizationResult, assignmentResult] = await Promise.all([
+  if (!admin) return { modules: [], companies: [], featureEntitlementsAvailable: false };
+  const [moduleResult, organizationResult, assignmentResult, featureCatalogResult, featureAssignmentResult] = await Promise.all([
     admin.from("platform_modules").select("*").order("sort_order"),
     admin.from("organizations").select("id, name, is_active").order("name"),
     admin.from("organization_modules").select("organization_id, module_key, enabled"),
+    admin.from("platform_module_features").select("module_key, feature_key, default_enabled"),
+    admin.from("organization_module_features").select("organization_id, module_key, feature_key, enabled"),
   ]);
-  const error = moduleResult.error ?? organizationResult.error ?? assignmentResult.error;
+  const featureCatalogMissing = isMissingModuleFeatureTable(featureCatalogResult.error);
+  const featureAssignmentsMissing = isMissingModuleFeatureTable(featureAssignmentResult.error);
+  const featureEntitlementsAvailable = !featureCatalogMissing && !featureAssignmentsMissing;
+  const error = moduleResult.error ?? organizationResult.error ?? assignmentResult.error
+    ?? (featureCatalogMissing ? null : featureCatalogResult.error)
+    ?? (featureAssignmentsMissing ? null : featureAssignmentResult.error);
   if (error) throw new Error("Could not load module assignments.", { cause: error });
   const modules = (moduleResult.data ?? []).map((module) => ({
     key: module.module_key,
@@ -310,8 +324,20 @@ export async function getPlatformModuleData(): Promise<{
     assignments.set(assignment.module_key, assignment.enabled);
     explicitAssignments.set(assignment.organization_id, assignments);
   }
+  const explicitFeatureAssignments = new Map<string, Map<string, boolean>>();
+  const featureDefaults = new Map((featureCatalogResult.data ?? []).map((feature) => [
+    `${feature.module_key}:${feature.feature_key}`,
+    feature.default_enabled,
+  ] as const));
+  for (const assignment of featureAssignmentResult.data ?? []) {
+    const key = `${assignment.module_key}:${assignment.feature_key}`;
+    const assignments = explicitFeatureAssignments.get(assignment.organization_id) ?? new Map<string, boolean>();
+    assignments.set(key, assignment.enabled);
+    explicitFeatureAssignments.set(assignment.organization_id, assignments);
+  }
   const companies = (organizationResult.data ?? []).map((organization) => {
     const assignments = explicitAssignments.get(organization.id);
+    const featureAssignments = explicitFeatureAssignments.get(organization.id);
     return {
       organizationId: organization.id,
       company: organization.name,
@@ -319,6 +345,11 @@ export async function getPlatformModuleData(): Promise<{
       enabledModules: modules.filter((module) => assignments?.has(module.key)
         ? assignments.get(module.key) === true
         : module.available && module.defaultEnabled).map((module) => module.key),
+      enabledInventoryFeatures: INVENTORY_FEATURES
+        .filter((feature) => featureAssignments?.get(`inventory_management:${feature.key}`)
+          ?? featureDefaults.get(`inventory_management:${feature.key}`)
+          ?? feature.defaultEnabled)
+        .map((feature) => feature.key),
     };
   });
   const assignedWorkspaceCounts = new Map<string, number>();
@@ -328,7 +359,7 @@ export async function getPlatformModuleData(): Promise<{
     }
   }
   for (const module of modules) module.assignedWorkspaceCount = assignedWorkspaceCounts.get(module.key) ?? 0;
-  return { modules, companies };
+  return { modules, companies, featureEntitlementsAvailable };
 }
 
 export type PlatformSupportStatus = "open" | "in_progress" | "waiting" | "closed";

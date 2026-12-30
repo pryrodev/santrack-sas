@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { StatCards, type StatCardData } from "@/components/StatCards";
 import { ReceiveStockDialog } from "../ReceiveStockDialog";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
+import { createClient } from "@/lib/supabase/server";
 import { getProductOptions, getWarehouseOptions, getSupplierOptions, money } from "@/lib/data";
 import { getPurchasingOverview, STATUS_META } from "@/lib/purchasing/data";
 
@@ -19,6 +20,26 @@ export default async function ReceivingPage() {
     getWarehouseOptions(org.orgId),
     getSupplierOptions(org.orgId),
   ]);
+  const trackBatches = hasWorkspaceFeature(org, "inventory_management", "batch_lot_tracking");
+  const trackExpiry = hasWorkspaceFeature(org, "inventory_management", "expiry_tracking");
+  const trackQuality = hasWorkspaceFeature(org, "inventory_management", "quality_control");
+  const trackSerials = hasWorkspaceFeature(org, "inventory_management", "serial_tracking");
+  const trackUnitConversions = hasWorkspaceFeature(org, "inventory_management", "unit_conversions");
+  const supabase = await createClient();
+  const { data: batches } = trackBatches || trackExpiry
+    ? await supabase.from("inventory_batches")
+        .select("id, batch_number, expiry_date, quantity_received, remaining_quantity, received_at, products(name, sku), warehouses(name)")
+        .eq("organization_id", org.orgId)
+        .order("received_at", { ascending: false })
+        .limit(100)
+    : { data: [] };
+  const { data: conversionRows } = trackUnitConversions
+    ? await supabase.from("product_unit_conversions")
+        .select("id, product_id, name, code, base_units_per_pack")
+        .eq("organization_id", org.orgId)
+        .eq("is_active", true)
+        .order("name")
+    : { data: [] };
   const openPOs = o.pos.filter((p) => ["draft", "pending", "overdue", "partial"].includes(p.status));
   const statCards: StatCardData[] = [
     { id: "received-today", label: "Received Today", value: o.kpis.receivedToday.toLocaleString(), description: "units", icon: <Icon name="inventory" size={18} />, tone: "positive" },
@@ -34,7 +55,7 @@ export default async function ReceivingPage() {
           <h1 className="font-headline-xl text-headline-xl text-on-surface">Goods Receiving</h1>
           <p className="font-body-md text-body-md text-on-surface-variant mt-xs">Receive stock against purchase orders — inventory updates automatically.</p>
         </div>
-        <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} />
+        <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} trackBatches={trackBatches} trackExpiry={trackExpiry} trackQuality={trackQuality} trackSerials={trackSerials} unitConversions={(conversionRows ?? []).map((conversion) => ({ id: conversion.id, productId: conversion.product_id, name: conversion.name, code: conversion.code, factor: conversion.base_units_per_pack }))} />
       </div>
 
       <div className="mb-lg">
@@ -86,13 +107,37 @@ export default async function ReceivingPage() {
         </div>
       </div>
 
-      {/* Advanced receiving note */}
-      <div className="mt-lg rounded-xl border border-tertiary-container/40 bg-tertiary-container/10 px-md py-sm flex items-start gap-3">
-        <Icon name="info" className="text-tertiary shrink-0 mt-0.5" />
-        <p className="font-body-sm text-body-sm text-on-surface">
-          <b>Batch numbers, expiry dates and quality inspection</b> are part of the ERP receiving flow but need extra fields on inventory and a QC step. Receiving via the dialog updates stock, logs a movement and posts the cost automatically today.
-        </p>
-      </div>
+      {(trackBatches || trackExpiry) ? (
+        <section className="mt-lg overflow-hidden rounded-xl border border-outline-variant bg-surface">
+          <div className="border-b border-outline-variant p-md">
+            <h2 className="font-headline-lg text-headline-lg text-on-surface">Received batches</h2>
+            <p className="mt-xs font-body-sm text-body-sm text-on-surface-variant">Receipt history with supplier lot details. Quantities shown are received quantities, not remaining stock by batch.</p>
+          </div>
+          {!batches?.length ? (
+            <p className="p-lg text-center font-body-sm text-body-sm text-on-surface-variant">No tracked receipts yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+            <thead className="bg-surface-container-low text-on-surface-variant"><tr><th className="p-sm">Product</th><th className="p-sm">Batch / lot</th><th className="p-sm">Warehouse</th><th className="p-sm">Qty received</th><th className="p-sm">Remaining</th><th className="p-sm">Expiry / best-before</th><th className="p-sm">Received</th></tr></thead>
+                <tbody className="divide-y divide-outline-variant/60">
+                  {batches.map((batch) => {
+                    const product = Array.isArray(batch.products) ? batch.products[0] : batch.products;
+                    const warehouse = Array.isArray(batch.warehouses) ? batch.warehouses[0] : batch.warehouses;
+                    const expired = batch.expiry_date && batch.expiry_date < new Date().toISOString().slice(0, 10);
+                    return <tr key={batch.id}>
+                      <td className="p-sm"><span className="font-medium">{product?.name ?? "Product"}</span><span className="ml-2 text-xs text-on-surface-variant">{product?.sku ?? ""}</span></td>
+                      <td className="p-sm font-mono">{batch.batch_number}</td><td className="p-sm">{warehouse?.name ?? "Warehouse"}</td>
+                      <td className="p-sm tabular-nums">{batch.quantity_received.toLocaleString()}</td><td className="p-sm tabular-nums">{batch.remaining_quantity.toLocaleString()}</td>
+                      <td className={`p-sm ${expired ? "font-medium text-error" : ""}`}>{batch.expiry_date ?? "—"}{expired ? " · expired" : ""}</td>
+                      <td className="p-sm">{new Date(batch.received_at).toLocaleDateString()}</td>
+                    </tr>;
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      ) : null}
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { Icon } from "@/components/Icon";
 import { CrudDialog, fieldCls, labelCls } from "@/components/CrudDialog";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
+import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/rbac";
 import {
   getStockMovements,
@@ -23,6 +24,11 @@ export default async function TransfersPage() {
         getWarehouseOptions(org.orgId),
       ])
     : [[], [], []];
+  const conversionEnabled = org ? hasWorkspaceFeature(org, "inventory_management", "unit_conversions") : false;
+  const supabase = org && conversionEnabled ? await createClient() : null;
+  const { data: conversions } = supabase
+    ? await supabase.from("product_unit_conversions").select("id, product_id, name, code, base_units_per_pack").eq("organization_id", org!.orgId).eq("is_active", true)
+    : { data: [] };
 
   const transfers = movements.filter((m) => m.type === "transfer");
 
@@ -35,7 +41,7 @@ export default async function TransfersPage() {
             Move inventory between warehouses and track the movement history.
           </p>
         </div>
-        <NewTransferDialog products={products} warehouses={warehouses} />
+        <NewTransferDialog products={products} warehouses={warehouses} conversions={(conversions ?? []).map((conversion) => ({ id: conversion.id, productId: conversion.product_id, name: conversion.name, code: conversion.code, factor: conversion.base_units_per_pack }))} />
       </div>
 
       {warehouses.length < 2 && org && (
@@ -95,7 +101,7 @@ export default async function TransfersPage() {
   );
 }
 
-function NewTransferDialog({ products, warehouses }: { products: (Option & { sku: string })[]; warehouses: WarehouseOption[] }) {
+function NewTransferDialog({ products, warehouses, conversions }: { products: (Option & { sku: string })[]; warehouses: WarehouseOption[]; conversions: { id: string; productId: string; name: string; code: string; factor: number }[] }) {
   return (
     <CrudDialog
       triggerLabel="New Transfer"
@@ -114,6 +120,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
           ))}
         </select>
       </div>
+      {conversions.length ? <div><label className={labelCls}>Transfer unit</label><select name="unit_conversion_id" defaultValue="" className={`${fieldCls} appearance-none`}><option value="">Base unit</option>{conversions.map((conversion) => <option key={conversion.id} value={conversion.id}>{products.find((product) => product.id === conversion.productId)?.name} · {conversion.name} ({conversion.factor} units)</option>)}</select></div> : null}
       <div className="grid grid-cols-2 gap-md">
         <div>
           <label className={labelCls}>From *</label>
@@ -135,7 +142,7 @@ function NewTransferDialog({ products, warehouses }: { products: (Option & { sku
         </div>
       </div>
       <div>
-        <label className={labelCls}>Quantity *</label>
+        <label className={labelCls}>Quantity * {conversions.length ? "(packs if a transfer unit is selected)" : ""}</label>
         <input name="quantity" required type="number" min="1" className={fieldCls} placeholder="Units to move" />
       </div>
     </CrudDialog>

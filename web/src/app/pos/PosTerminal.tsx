@@ -7,6 +7,8 @@ import { quickAddCustomer } from "@/lib/customers/actions";
 
 export type CatalogItem = {
   id: string;
+  productId: string;
+  baseUnitsPerSale: number;
   name: string;
   sku: string;
   barcode: string | null;
@@ -111,8 +113,8 @@ export function PosTerminal({
   function complete() {
     setError(null);
     const items: CheckoutItem[] = lines.map((l) => ({
-      productId: l.item.id,
-      quantity: l.qty,
+      productId: l.item.productId,
+      quantity: l.qty * l.item.baseUnitsPerSale,
       unitPrice: l.item.price,
     }));
     startTransition(async () => {

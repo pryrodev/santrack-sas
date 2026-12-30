@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
 import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -22,7 +22,7 @@ export async function createCategory(formData: FormData): Promise<ActionResult> 
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "category_management")) return { ok: false, error: "Product categories are not enabled for this workspace." };
 
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Category name is required." };
@@ -48,7 +48,7 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "category_management")) return { ok: false, error: "Product categories are not enabled for this workspace." };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -69,7 +69,7 @@ export async function createBrand(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "brand_management")) return { ok: false, error: "Product brands are not enabled for this workspace." };
 
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return { ok: false, error: "Brand name is required." };
@@ -91,7 +91,7 @@ export async function deleteBrand(id: string): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "brand_management")) return { ok: false, error: "Product brands are not enabled for this workspace." };
 
   const supabase = await createClient();
   const { error } = await supabase
@@ -112,7 +112,7 @@ export async function createUnit(formData: FormData): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "unit_management")) return { ok: false, error: "Units of measure are not enabled for this workspace." };
 
   const name = String(formData.get("name") ?? "").trim();
   const code = String(formData.get("code") ?? "").trim();
@@ -136,7 +136,7 @@ export async function deleteUnit(id: string): Promise<ActionResult> {
   const org = await getActiveOrg();
   if (!org) return { ok: false, error: "You are not signed in." };
   if (!hasWorkspaceRole(org.role, OPERATIONS_MANAGER_ROLES)) return { ok: false, error: "You don't have permission to manage catalog settings." };
-  if (!hasWorkspaceModule(org, "inventory_management")) return { ok: false, error: "Inventory Management is not enabled for this workspace." };
+  if (!hasWorkspaceFeature(org, "inventory_management", "unit_management")) return { ok: false, error: "Units of measure are not enabled for this workspace." };
 
   const supabase = await createClient();
   const { error } = await supabase

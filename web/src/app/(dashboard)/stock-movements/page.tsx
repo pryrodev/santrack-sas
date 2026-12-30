@@ -11,6 +11,7 @@ const TYPE_META: Record<
 > = {
   receiving: { label: "Receiving", icon: "login", pill: "bg-primary-container/20 text-primary-fixed-dim border border-primary-container/30", qtyCls: "text-primary", sign: 1 },
   return: { label: "Return", icon: "keyboard_return", pill: "bg-primary-container/20 text-primary-fixed-dim border border-primary-container/30", qtyCls: "text-primary", sign: 1 },
+  supplier_return: { label: "Supplier return", icon: "keyboard_return", pill: "bg-error-container/20 text-error border border-error-container/30", qtyCls: "text-error", sign: -1 },
   sale: { label: "Sale", icon: "logout", pill: "bg-tertiary-container/20 text-tertiary border border-tertiary-container/30", qtyCls: "text-tertiary", sign: -1 },
   transfer: { label: "Transfer", icon: "swap_horiz", pill: "bg-secondary-container/20 text-secondary border border-secondary-container/30", qtyCls: "text-secondary", sign: 1 },
   adjustment: { label: "Adjustment", icon: "build", pill: "bg-error-container/20 text-error border border-error-container/30", qtyCls: "text-error", sign: 1 },

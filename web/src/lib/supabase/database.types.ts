@@ -215,6 +215,41 @@ export type Database = {
         }
         Relationships: []
       }
+      platform_module_features: {
+        Row: {
+          default_enabled: boolean
+          description: string
+          feature_key: string
+          module_key: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          default_enabled?: boolean
+          description?: string
+          feature_key: string
+          module_key: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          default_enabled?: boolean
+          description?: string
+          feature_key?: string
+          module_key?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_module_features_module_key_fkey"
+            columns: ["module_key"]
+            isOneToOne: false
+            referencedRelation: "platform_modules"
+            referencedColumns: ["module_key"]
+          },
+        ]
+      }
       organization_modules: {
         Row: {
           assigned_by: string | null
@@ -246,6 +281,48 @@ export type Database = {
         Relationships: [
           { foreignKeyName: "organization_modules_module_key_fkey"; columns: ["module_key"]; isOneToOne: false; referencedRelation: "platform_modules"; referencedColumns: ["module_key"] },
           { foreignKeyName: "organization_modules_organization_id_fkey"; columns: ["organization_id"]; isOneToOne: false; referencedRelation: "organizations"; referencedColumns: ["id"] },
+        ]
+      }
+      organization_module_features: {
+        Row: {
+          assigned_by: string | null
+          enabled: boolean
+          feature_key: string
+          module_key: string
+          organization_id: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          enabled?: boolean
+          feature_key: string
+          module_key?: string
+          organization_id: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_by?: string | null
+          enabled?: boolean
+          feature_key?: string
+          module_key?: string
+          organization_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_module_features_module_fk"
+            columns: ["organization_id", "module_key"]
+            isOneToOne: false
+            referencedRelation: "organization_modules"
+            referencedColumns: ["organization_id", "module_key"]
+          },
+          {
+            foreignKeyName: "organization_module_features_catalog_fk"
+            columns: ["module_key", "feature_key"]
+            isOneToOne: false
+            referencedRelation: "platform_module_features"
+            referencedColumns: ["module_key", "feature_key"]
+          },
         ]
       }
       organization_business_profiles: {
@@ -615,6 +692,131 @@ export type Database = {
           },
         ]
       }
+      inventory_reservations: {
+        Row: {
+          id: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          reference: string | null
+          notes: string | null
+          status: string
+          expires_at: string | null
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          product_id: string
+          quantity: number
+          reference?: string | null
+          notes?: string | null
+          status?: string
+          expires_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          product_id?: string
+          quantity?: number
+          reference?: string | null
+          notes?: string | null
+          status?: string
+          expires_at?: string | null
+          created_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_reservations_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      warehouse_bins: {
+        Row: { id: string; organization_id: string; warehouse_id: string; zone: string; code: string; name: string; is_active: boolean; created_at: string }
+        Insert: { id?: string; organization_id: string; warehouse_id: string; zone: string; code: string; name: string; is_active?: boolean; created_at?: string }
+        Update: { id?: string; organization_id?: string; warehouse_id?: string; zone?: string; code?: string; name?: string; is_active?: boolean; created_at?: string }
+        Relationships: [{ foreignKeyName: "warehouse_bins_warehouse_id_fkey"; columns: ["warehouse_id"]; isOneToOne: false; referencedRelation: "warehouses"; referencedColumns: ["id"] }]
+      }
+      inventory_bin_levels: {
+        Row: { id: string; organization_id: string; product_id: string; warehouse_id: string; bin_id: string; quantity: number; updated_at: string }
+        Insert: { id?: string; organization_id: string; product_id: string; warehouse_id: string; bin_id: string; quantity?: number; updated_at?: string }
+        Update: { id?: string; organization_id?: string; product_id?: string; warehouse_id?: string; bin_id?: string; quantity?: number; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "inventory_bin_levels_bin_id_fkey"; columns: ["bin_id"]; isOneToOne: false; referencedRelation: "warehouse_bins"; referencedColumns: ["id"] },
+          { foreignKeyName: "inventory_bin_levels_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+        ]
+      }
+      inventory_batches: {
+        Row: {
+          id: string
+          organization_id: string
+          product_id: string
+          warehouse_id: string
+          batch_number: string
+          expiry_date: string | null
+          quantity_received: number
+          remaining_quantity: number
+          supplier_id: string | null
+          purchase_order_id: string | null
+          received_at: string
+          received_by: string | null
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          product_id: string
+          warehouse_id: string
+          batch_number: string
+          expiry_date?: string | null
+          quantity_received: number
+          remaining_quantity?: number
+          supplier_id?: string | null
+          purchase_order_id?: string | null
+          received_at?: string
+          received_by?: string | null
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          product_id?: string
+          warehouse_id?: string
+          batch_number?: string
+          expiry_date?: string | null
+          quantity_received?: number
+          remaining_quantity?: number
+          supplier_id?: string | null
+          purchase_order_id?: string | null
+          received_at?: string
+          received_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_batches_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_batches_warehouse_id_fkey"
+            columns: ["warehouse_id"]
+            isOneToOne: false
+            referencedRelation: "warehouses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organization_members: {
         Row: {
           created_at: string
@@ -682,6 +884,89 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      product_unit_conversions: {
+        Row: {
+          id: string
+          organization_id: string
+          product_id: string
+          name: string
+          code: string
+          base_units_per_pack: number
+          is_active: boolean
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          organization_id: string
+          product_id: string
+          name: string
+          code: string
+          base_units_per_pack: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          organization_id?: string
+          product_id?: string
+          name?: string
+          code?: string
+          base_units_per_pack?: number
+          is_active?: boolean
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_unit_conversions_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variants: {
+        Row: { id: string; organization_id: string; product_id: string; sku: string; barcode: string | null; name: string; option_values: Json; is_active: boolean; created_at: string; updated_at: string }
+        Insert: { id?: string; organization_id: string; product_id: string; sku: string; barcode?: string | null; name: string; option_values?: Json; is_active?: boolean; created_at?: string; updated_at?: string }
+        Update: { id?: string; organization_id?: string; product_id?: string; sku?: string; barcode?: string | null; name?: string; option_values?: Json; is_active?: boolean; created_at?: string; updated_at?: string }
+        Relationships: [{ foreignKeyName: "product_variants_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] }]
+      }
+      product_variant_stock: {
+        Row: { id: string; organization_id: string; variant_id: string; warehouse_id: string; quantity: number; updated_at: string }
+        Insert: { id?: string; organization_id: string; variant_id: string; warehouse_id: string; quantity?: number; updated_at?: string }
+        Update: { id?: string; organization_id?: string; variant_id?: string; warehouse_id?: string; quantity?: number; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "product_variant_stock_variant_id_fkey"; columns: ["variant_id"]; isOneToOne: false; referencedRelation: "product_variants"; referencedColumns: ["id"] },
+          { foreignKeyName: "product_variant_stock_warehouse_id_fkey"; columns: ["warehouse_id"]; isOneToOne: false; referencedRelation: "warehouses"; referencedColumns: ["id"] },
+        ]
+      }
+      inventory_cost_layers: {
+        Row: { id: string; organization_id: string; product_id: string; warehouse_id: string; source_movement_id: string | null; quantity_received: number; quantity_remaining: number; unit_cost: number; created_at: string }
+        Insert: { id?: string; organization_id: string; product_id: string; warehouse_id: string; source_movement_id?: string | null; quantity_received: number; quantity_remaining: number; unit_cost: number; created_at?: string }
+        Update: { id?: string; organization_id?: string; product_id?: string; warehouse_id?: string; source_movement_id?: string | null; quantity_received?: number; quantity_remaining?: number; unit_cost?: number; created_at?: string }
+        Relationships: []
+      }
+      inventory_serials: {
+        Row: { id: string; organization_id: string; product_id: string; warehouse_id: string; serial_number: string; status: string; notes: string | null; created_by: string | null; created_at: string; updated_at: string }
+        Insert: { id?: string; organization_id: string; product_id: string; warehouse_id: string; serial_number: string; status?: string; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Update: { id?: string; organization_id?: string; product_id?: string; warehouse_id?: string; serial_number?: string; status?: string; notes?: string | null; created_by?: string | null; created_at?: string; updated_at?: string }
+        Relationships: [
+          { foreignKeyName: "inventory_serials_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+          { foreignKeyName: "inventory_serials_warehouse_id_fkey"; columns: ["warehouse_id"]; isOneToOne: false; referencedRelation: "warehouses"; referencedColumns: ["id"] },
+        ]
+      }
+      inventory_quality_holds: {
+        Row: { id: string; organization_id: string; product_id: string; warehouse_id: string; quantity: number; reason: string; status: string; purchase_order_id: string | null; batch_id: string | null; serial_ids: string[]; created_by: string | null; resolved_by: string | null; created_at: string; resolved_at: string | null }
+        Insert: { id?: string; organization_id: string; product_id: string; warehouse_id: string; quantity: number; reason: string; status?: string; purchase_order_id?: string | null; batch_id?: string | null; serial_ids?: string[]; created_by?: string | null; resolved_by?: string | null; created_at?: string; resolved_at?: string | null }
+        Update: { id?: string; organization_id?: string; product_id?: string; warehouse_id?: string; quantity?: number; reason?: string; status?: string; purchase_order_id?: string | null; batch_id?: string | null; serial_ids?: string[]; created_by?: string | null; resolved_by?: string | null; created_at?: string; resolved_at?: string | null }
+        Relationships: [
+          { foreignKeyName: "inventory_quality_holds_product_id_fkey"; columns: ["product_id"]; isOneToOne: false; referencedRelation: "products"; referencedColumns: ["id"] },
+          { foreignKeyName: "inventory_quality_holds_warehouse_id_fkey"; columns: ["warehouse_id"]; isOneToOne: false; referencedRelation: "warehouses"; referencedColumns: ["id"] },
+        ]
       }
       products: {
         Row: {
@@ -1362,6 +1647,67 @@ export type Database = {
         Args: { p_organization_id: string; p_name: string; p_location?: string | null; p_is_primary?: boolean }
         Returns: string
       }
+      create_product_unit_conversion: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_name: string
+          p_code: string
+          p_base_units_per_pack: number
+        }
+        Returns: string
+      }
+      create_inventory_reservation: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_quantity: number
+          p_reference?: string | null
+          p_notes?: string | null
+          p_expires_at?: string | null
+        }
+        Returns: string
+      }
+      set_inventory_reservation_status: {
+        Args: { p_organization_id: string; p_reservation_id: string; p_status: string }
+        Returns: undefined
+      }
+      set_product_unit_conversion_active: {
+        Args: { p_organization_id: string; p_conversion_id: string; p_is_active: boolean }
+        Returns: undefined
+      }
+      create_warehouse_bin: {
+        Args: { p_organization_id: string; p_warehouse_id: string; p_zone: string; p_code: string; p_name: string }
+        Returns: string
+      }
+      set_inventory_bin_quantity: {
+        Args: { p_organization_id: string; p_product_id: string; p_bin_id: string; p_quantity: number }
+        Returns: undefined
+      }
+      create_product_variant: {
+        Args: { p_organization_id: string; p_product_id: string; p_sku: string; p_barcode: string | null; p_name: string; p_option_values?: Json }
+        Returns: string
+      }
+      set_product_variant_stock: {
+        Args: { p_organization_id: string; p_variant_id: string; p_warehouse_id: string; p_quantity: number }
+        Returns: undefined
+      }
+      register_inventory_serials: {
+        Args: { p_organization_id: string; p_product_id: string; p_warehouse_id: string; p_serial_numbers: string[]; p_notes?: string | null }
+        Returns: number
+      }
+      set_inventory_serial_status: {
+        Args: { p_organization_id: string; p_serial_id: string; p_status: string; p_notes?: string | null }
+        Returns: undefined
+      }
+      place_inventory_quality_hold: {
+        Args: { p_organization_id: string; p_product_id: string; p_warehouse_id: string; p_quantity: number; p_reason: string }
+        Returns: string
+      }
+      resolve_inventory_quality_hold: {
+        Args: { p_organization_id: string; p_hold_id: string; p_status: string }
+        Returns: undefined
+      }
       checkout_sale: {
         Args: {
           p_organization_id: string
@@ -1417,6 +1763,34 @@ export type Database = {
         }
         Returns: string
       }
+      receive_purchase_stock_tracked: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_warehouse_id: string
+          p_quantity: number
+          p_unit_cost: number
+          p_supplier_id: string | null
+          p_batch_number: string | null
+          p_expiry_date: string | null
+        }
+        Returns: string
+      }
+      receive_purchase_stock_integrated: {
+        Args: {
+          p_organization_id: string
+          p_product_id: string
+          p_warehouse_id: string
+          p_quantity: number
+          p_unit_cost: number
+          p_supplier_id: string | null
+          p_batch_number: string | null
+          p_expiry_date: string | null
+          p_quality_hold: boolean
+          p_serial_numbers: string[]
+        }
+        Returns: string
+      }
       record_sales_return: {
         Args: {
           p_organization_id: string
@@ -1456,6 +1830,7 @@ export type Database = {
         | "receiving"
         | "sale"
         | "transfer"
+        | "supplier_return"
         | "adjustment"
         | "damage"
         | "lost"

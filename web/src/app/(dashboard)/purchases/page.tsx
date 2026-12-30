@@ -4,7 +4,8 @@ import { StatCards, type StatCardData } from "@/components/StatCards";
 import { RevenueExpenseBars, TrendLine, Donut } from "@/components/finance/Charts";
 import { RankBars } from "@/components/analytics/RankBars";
 import { ReceiveStockDialog } from "./ReceiveStockDialog";
-import { getActiveOrg } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature } from "@/lib/org";
+import { createClient } from "@/lib/supabase/server";
 import { getProductOptions, getWarehouseOptions, getSupplierOptions, money, compactMoney } from "@/lib/data";
 import { getPurchasingOverview, STATUS_META } from "@/lib/purchasing/data";
 
@@ -21,6 +22,15 @@ export default async function PurchasingOverviewPage() {
     getWarehouseOptions(org.orgId),
     getSupplierOptions(org.orgId),
   ]);
+  const trackBatches = hasWorkspaceFeature(org, "inventory_management", "batch_lot_tracking");
+  const trackExpiry = hasWorkspaceFeature(org, "inventory_management", "expiry_tracking");
+  const trackQuality = hasWorkspaceFeature(org, "inventory_management", "quality_control");
+  const trackSerials = hasWorkspaceFeature(org, "inventory_management", "serial_tracking");
+  const trackUnitConversions = hasWorkspaceFeature(org, "inventory_management", "unit_conversions");
+  const supabase = await createClient();
+  const { data: conversionRows } = trackUnitConversions
+    ? await supabase.from("product_unit_conversions").select("id, product_id, name, code, base_units_per_pack").eq("organization_id", org.orgId).eq("is_active", true).order("name")
+    : { data: [] };
   const k = o.kpis;
   const statCards: StatCardData[] = [
     { id: "total-purchase-orders", label: "Total Purchase Orders", value: k.totalOrders.toLocaleString(), icon: <Icon name="receipt_long" size={18} />, tone: "neutral" },
@@ -45,7 +55,7 @@ export default async function PurchasingOverviewPage() {
           <Link href="/rfq" className="flex items-center gap-2 px-4 py-2 bg-primary text-on-primary rounded-lg font-label-md text-label-md hover:bg-primary/90 transition-colors shadow-xs">
             <Icon name="add" size={16} /> Create PO / RFQ
           </Link>
-          <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} />
+          <ReceiveStockDialog products={products} warehouses={warehouses} suppliers={suppliers} trackBatches={trackBatches} trackExpiry={trackExpiry} trackQuality={trackQuality} trackSerials={trackSerials} unitConversions={(conversionRows ?? []).map((conversion) => ({ id: conversion.id, productId: conversion.product_id, name: conversion.name, code: conversion.code, factor: conversion.base_units_per_pack }))} />
           <Link href="/purchases/orders" className="flex items-center gap-2 px-4 py-2 border border-outline-variant rounded-lg text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md">
             <Icon name="upload_file" size={16} /> Import
           </Link>

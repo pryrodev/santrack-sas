@@ -38,6 +38,31 @@ These keys are already used by SANTRACK and must not be renamed as part of a sch
 
 Business modules describe reusable domains. Business-specific differences belong in workspace configuration or domain adapters, not in the canonical module key or a single-business assumption.
 
+### Inventory capability catalog
+
+Inventory is a reusable module with a shared base and optional capabilities. A platform administrator assigns capabilities to each company; the workspace can configure the behavior of the capabilities it receives. Workspace roles still control who can use each workflow. Business-profile answers may recommend a starting set, but must not silently grant or revoke capabilities.
+
+| Capability group | Shared behavior and examples | Ownership / rollout |
+| --- | --- | --- |
+| Product catalog | Items, SKU/barcode, categories, brands, descriptions, costs, prices, and one base unit | Inventory core; implemented |
+| Stock balances and ledger | On-hand quantity per location and an auditable record of receipts and changes | Inventory core; implemented |
+| Thresholds | Minimum stock and reorder point per item, with basic reorder suggestions | Inventory core and optional replenishment workflow implemented; lead times and demand calculations are future work |
+| Stocktakes | Reconcile recorded quantities with physical counts | Optional Inventory feature; implemented |
+| Transfers | Move stock between locations | Optional Inventory feature; implemented |
+| Movement history | Browse the stock movement ledger | Optional Inventory feature; implemented; the ledger itself remains available to integrated workflows |
+| Bulk import | Import products and opening balances from a spreadsheet | Optional Inventory feature; implemented |
+| Product variants | Variant SKUs/barcodes and manual per-warehouse quantity breakdowns; sales and purchasing still transact at parent product level | Optional feature; catalog and stock breakdown implemented |
+| Unit conversions | Product-specific pack sizes are validated and converted to base stock units during receiving; issuing and sales use remain future work | Optional feature; receiving flow implemented |
+| Traceability | Batch/lot IDs and expiry dates are recorded on receipts; individual serials can be registered and moved through lifecycle statuses; batch deduction and recall propagation remain future work | Optional features; receiving and serial registry implemented |
+| Quality handling | Place quantity on hold, removing it from available inventory; release or discard after inspection | Optional feature; hold/release workflow implemented |
+| Warehouse detail | Define warehouse zones/bins and assign quantities as a bin breakdown; downstream movement reconciliation remains manual | Optional feature; bin setup and assignment implemented |
+| Availability and replenishment | Basic reorder suggestions use current stock and the product reorder point. Workspace managers can also create, release, and fulfill manual stock reservations; Sales checkout integration, lead times, and demand inputs remain future work | Optional features; basic recommendations and manual reservations implemented; reservation contracts integrate with Sales and fulfillment |
+| Inventory valuation | Current on-hand quantities multiplied by product current cost are available as an estimate; cost layers and accounting entries remain future work | Optional feature; basic estimate implemented; Finance owns accounting policy and journal posting |
+
+Keep specialized workflows in their own domains. An Agriculture module should own fields, crops, planting, treatments, harvest plans, and yield records; Inventory should manage agricultural inputs as items and accept harvested output as traceable stock. A Manufacturing module should own bills of materials and work orders; Inventory should record material consumption and finished output through exported operations. Purchasing owns suppliers, purchase orders, and receiving documents. Sales owns orders and customer fulfillment.
+
+The platform feature assignment UI must list only implemented, server-enforced capabilities as assignable. Planned capabilities can be added to the code-backed catalog as they are built, but must not appear as usable grants before their workflows, migrations, and authorization checks exist. Optional capabilities should default off when first introduced; the current four grants default on only to preserve existing workspace behavior.
+
 ---
 
 ## 3. Current Data Model and Behavior
@@ -70,6 +95,14 @@ Catalog records are seeded by migration. The platform module marketplace lets an
 | `assigned_by` | User who last assigned or changed the row, when applicable |
 | `updated_at` | Last update time |
 
+### Current `organization_module_features`
+
+Platform-managed optional feature grants are stored separately from workspace module configuration. A missing company grant inherits the feature's default in `platform_module_features`; unknown feature keys default to unavailable. Only platform module administrators can change company grants; workspace members can read them for route and server-side checks.
+
+### Current `platform_module_features`
+
+This is the code/migration-managed catalog for feature keys under a business module. It defines each feature's name, description, sort order, and default assignment. It is distinct from per-company `organization_module_features` grants and from workspace preference JSON.
+
 ### Current `organization_business_profiles`
 
 The owner onboarding migration adds one profile row per workspace with `business_type`, `tracks_inventory`, `uses_suppliers`, `manages_finances`, `team_size_range`, `wants_loyalty`, `completed_at`, and `updated_at`.
@@ -78,6 +111,7 @@ The owner onboarding migration adds one profile row per workspace with `business
 
 - Platform-created companies receive currently available modules whose `default_enabled` value is true.
 - Platform admins with module management permission can control `available` and `default_enabled`, and override enabled modules for an individual company. Those changes are saved to `platform_modules` or `organization_modules` and recorded in platform audit logs.
+- Platform admins can assign optional Inventory features per company. Feature grants are stored in `organization_module_features`, checked by route middleware, server actions, and database functions or policies. Core product and stock access remains part of Inventory Management because Sales and Purchasing also depend on it.
 - `available` controls new assignments and inclusion in new-company defaults. Making a module unavailable does not revoke an existing workspace entitlement; an admin can still remove that entitlement from the workspace assignment dialog.
 - Workspace route access is based on the workspace's enabled assignment. The launcher shows enabled modules the signed-in workspace role can open, plus available modules that an authorized workspace owner/admin can manage.
 - The first owner visit to an incomplete workspace enters the business profile funnel. The owner reviews and can adjust recommended available modules before the profile and assignments are saved atomically.
@@ -201,7 +235,19 @@ Business profile recommendations are distinct from platform admin overrides. A r
 
 ---
 
-## 9. Migration Checklist
+## 9. Adding an Inventory Capability
+
+1. Add a stable feature key to the code-backed Inventory capability catalog; do not use a business type as the feature key.
+2. Decide whether the workflow is shared Inventory behavior or belongs to an adjacent domain such as Agriculture, Manufacturing, Sales, Purchasing, or Finance.
+3. Build the complete workflow, schema, UI, and cross-domain contract before making the capability assignable in the platform admin UI.
+4. Seed the capability in `platform_module_features` with `default_enabled = false`. Keep existing defaults enabled only when required to preserve a current workflow.
+5. Enforce the grant in routes, server actions, and database policies or security-definer functions. Define a graceful experience when the grant is off and preserve its historical records.
+6. Add explicit dependencies where needed, such as expiry tracking requiring batch/lot tracking, and reject invalid company assignments on the server.
+7. Expose a capability as assignable only after its implementation and migration have been applied and verified.
+
+---
+
+## 10. Migration Checklist
 
 Before applying any planned schema extension:
 

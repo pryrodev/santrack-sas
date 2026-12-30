@@ -17,14 +17,19 @@ export default async function PlatformModulesPage() {
       </main>
     );
   }
-  const { modules, companies } = await getPlatformModuleData();
+  const { modules, companies, featureEntitlementsAvailable } = await getPlatformModuleData();
   return (
     <main className="mx-auto flex w-full max-w-container-max flex-col gap-5 p-md md:p-lg">
       <div>
         <h1 className="font-headline-xl text-headline-xl text-on-surface">Business module marketplace</h1>
         <p className="mt-1 text-sm text-muted-foreground">Manage the business modules SANTRACK offers to workspaces.</p>
       </div>
-      <PlatformModules modules={modules} companies={companies} canManage={hasPlatformPermission(context.roles, "modules.manage")} />
+      <PlatformModules
+        modules={modules}
+        companies={companies}
+        canManage={hasPlatformPermission(context.roles, "modules.manage")}
+        featureEntitlementsAvailable={featureEntitlementsAvailable}
+      />
     </main>
   );
 }

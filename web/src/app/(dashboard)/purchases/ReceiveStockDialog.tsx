@@ -12,13 +12,26 @@ export function ReceiveStockDialog({
   products,
   warehouses,
   suppliers,
+  trackBatches,
+  trackExpiry,
+  trackQuality,
+  trackSerials,
+  unitConversions,
 }: {
   products: (Option & { sku: string })[];
   warehouses: WarehouseOption[];
   suppliers: Option[];
+  trackBatches: boolean;
+  trackExpiry: boolean;
+  trackQuality: boolean;
+  trackSerials: boolean;
+  unitConversions: { id: string; productId: string; name: string; code: string; factor: number }[];
 }) {
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [productId, setProductId] = useState("");
+  const [conversionId, setConversionId] = useState("");
+  const availableConversions = unitConversions.filter((conversion) => conversion.productId === productId);
 
   const [state, formAction, pending] = useActionState(
     (_prev: Awaited<ReturnType<typeof receiveStock>> | null, formData: FormData) =>
@@ -94,13 +107,22 @@ export function ReceiveStockDialog({
                 )}
                 <div>
                   <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Product *</label>
-                  <select name="product_id" required className={`${inputCls} appearance-none`} defaultValue="">
+                  <select name="product_id" required className={`${inputCls} appearance-none`} value={productId} onChange={(event) => { setProductId(event.target.value); setConversionId(""); }}>
                     <option value="" disabled>Select product…</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
                     ))}
                   </select>
                 </div>
+                {unitConversions.length ? (
+                  <div>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Receiving unit</label>
+                    <select name="unit_conversion_id" className={`${inputCls} appearance-none`} value={conversionId} onChange={(event) => setConversionId(event.target.value)}>
+                      <option value="">Base unit</option>
+                      {availableConversions.map((conversion) => <option key={conversion.id} value={conversion.id}>{conversion.name} ({conversion.code}) · {conversion.factor} base units</option>)}
+                    </select>
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-2 gap-md">
                   <div>
                     <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Warehouse *</label>
@@ -121,13 +143,31 @@ export function ReceiveStockDialog({
                     </select>
                   </div>
                 </div>
+                {trackBatches || trackExpiry ? (
+                  <div className="grid grid-cols-2 gap-md">
+                    {trackBatches ? (
+                      <div>
+                        <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Batch / lot number *</label>
+                        <input name="batch_number" required className={inputCls} maxLength={100} placeholder="Supplier batch ID" />
+                      </div>
+                    ) : null}
+                    {trackExpiry ? (
+                      <div>
+                        <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Expiry / best-before *</label>
+                        <input name="expiry_date" required className={inputCls} type="date" />
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {trackQuality ? <label className="flex items-start gap-sm rounded-lg border border-outline-variant bg-surface-container-low p-sm text-sm text-on-surface"><input name="quality_hold" type="checkbox" className="mt-0.5 accent-primary" /><span><span className="font-medium">Hold this receipt for inspection</span><span className="block text-xs text-on-surface-variant">Received quantity will stay unavailable until released or discarded in Quality Holds.</span></span></label> : null}
+                {trackSerials ? <div><label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Serial numbers * (one per base unit)</label><textarea name="serial_numbers" required className={inputCls} rows={3} placeholder="One serial number per line" /></div> : null}
                 <div className="grid grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Quantity *</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">{conversionId ? "Pack quantity *" : "Quantity *"}</label>
                     <input name="quantity" required className={inputCls} placeholder="0" type="number" min="1" />
                   </div>
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Unit Cost</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">{conversionId ? "Cost per pack" : "Unit Cost"}</label>
                     <input name="unit_cost" className={inputCls} placeholder="0.00" type="number" min="0" step="0.01" />
                   </div>
                 </div>

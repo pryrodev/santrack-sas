@@ -19,6 +19,7 @@ export function AppShell({
   platformName = "SANTRACK",
   workspaceName = "Workspace",
   enabledModules = null,
+  enabledFeatures = null,
   userName = "You",
   userEmail,
   avatarUrl = null,
@@ -32,6 +33,7 @@ export function AppShell({
   platformName?: string;
   workspaceName?: string;
   enabledModules?: string[] | null;
+  enabledFeatures?: string[] | null;
   userName?: string;
   userEmail?: string | null;
   avatarUrl?: string | null;
@@ -52,7 +54,7 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-white text-on-background">
-      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformName={platformName} workspaceName={workspaceName} enabledModules={enabledModules} role={role} />
+      <Sidebar open={open} onClose={() => setOpen(false)} isPlatformAdmin={isPlatformAdmin} platformRoles={platformRoles} platformName={platformName} workspaceName={workspaceName} enabledModules={enabledModules} enabledFeatures={enabledFeatures} role={role} />
 
       {open && (
         <button

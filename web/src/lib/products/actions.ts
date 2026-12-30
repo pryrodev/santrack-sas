@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveOrg, hasWorkspaceModule } from "@/lib/org";
+import { getActiveOrg, hasWorkspaceFeature, hasWorkspaceModule } from "@/lib/org";
 import { getWarehouseOptions } from "@/lib/data";
 import { hasWorkspaceRole, OPERATIONS_MANAGER_ROLES } from "@/lib/rbac";
 import type { Json } from "@/lib/supabase/database.types";
@@ -142,29 +142,31 @@ export async function updateProduct(productId: string, formData: FormData) {
     );
   }
 
-  // Reconcile all warehouse quantities with one atomic database call.
-  const warehouses = await getWarehouseOptions(org.orgId);
-  const operations: Json[] = [];
-  for (const w of warehouses) {
-    const raw = formData.get(`qty_${w.id}`);
-    if (raw === null) continue;
-    const newQty = int(raw);
-    if (newQty < 0) redirect(`/products/${productId}/edit?error=${encodeURIComponent("Stock quantities cannot be negative.")}`);
-    operations.push({
-      product_id: productId,
-      warehouse_id: w.id,
-      operation: "set",
-      movement_type: "adjustment",
-      quantity: newQty,
-      reference: "Manual edit",
-    });
-  }
-  if (operations.length) {
-    const { error: inventoryError } = await supabase.rpc("apply_inventory_operations", {
-      p_organization_id: org.orgId,
-      p_operations: operations,
-    });
-    if (inventoryError) redirect(`/products/${productId}/edit?error=${encodeURIComponent(inventoryError.message)}`);
+  // Manual quantity reconciliation is part of the Stocktakes feature.
+  if (hasWorkspaceFeature(org, "inventory_management", "stocktakes")) {
+    const warehouses = await getWarehouseOptions(org.orgId);
+    const operations: Json[] = [];
+    for (const w of warehouses) {
+      const raw = formData.get(`qty_${w.id}`);
+      if (raw === null) continue;
+      const newQty = int(raw);
+      if (newQty < 0) redirect(`/products/${productId}/edit?error=${encodeURIComponent("Stock quantities cannot be negative.")}`);
+      operations.push({
+        product_id: productId,
+        warehouse_id: w.id,
+        operation: "set",
+        movement_type: "adjustment",
+        quantity: newQty,
+        reference: "Manual edit",
+      });
+    }
+    if (operations.length) {
+      const { error: inventoryError } = await supabase.rpc("apply_inventory_operations", {
+        p_organization_id: org.orgId,
+        p_operations: operations,
+      });
+      if (inventoryError) redirect(`/products/${productId}/edit?error=${encodeURIComponent(inventoryError.message)}`);
+    }
   }
 
   revalidatePath("/products");
