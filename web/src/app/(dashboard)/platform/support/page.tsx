@@ -1,4 +1,4 @@
-import { CreateSupportTicketDialog, PlatformSupportQueue } from "@/features/platform/support/PlatformSupport";
+﻿import { CreateSupportTicketDialog, PlatformSupportQueue } from "@/features/platform/support/PlatformSupport";
 import {
   getPlatformContext,
   getPlatformSupportCompanies,
@@ -6,12 +6,12 @@ import {
 } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Support — SANTRACK" };
+export const metadata = { title: "Support â€” SANTRACK" };
 
 export default async function PlatformSupportPage() {
   const context = await getPlatformContext();
-  const canRead = hasPlatformPermission(context.roles, "support.read");
-  const canManage = hasPlatformPermission(context.roles, "support.manage");
+  const canRead = hasPlatformPermission(context.roles, "support.read", context.permissions);
+  const canManage = hasPlatformPermission(context.roles, "support.manage", context.permissions);
   if (!canRead) {
     return (
       <main className="mx-auto w-full max-w-5xl p-md md:p-lg">

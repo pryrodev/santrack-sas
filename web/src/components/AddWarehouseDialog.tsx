@@ -19,7 +19,7 @@ export function AddWarehouseDialog({
       triggerClassName={triggerClassName}
     >
       <div>
-        <label className={labelCls}>Name *</label>
+        <label className={labelCls}>Name <span className="text-error">*</span></label>
         <input name="name" required className={fieldCls} placeholder="Main Warehouse" type="text" />
       </div>
       <div>

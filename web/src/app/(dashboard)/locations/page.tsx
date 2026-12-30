@@ -140,7 +140,7 @@ function NewLocationDialog() {
       triggerClassName="inline-flex items-center justify-center gap-sm rounded-lg bg-primary px-md py-sm font-label-md text-label-md text-on-primary shadow-xs transition-opacity hover:opacity-90"
     >
       <div>
-        <label className={labelCls}>Name *</label>
+        <label className={labelCls}>Name <span className="text-error">*</span></label>
         <input name="name" required className={fieldCls} placeholder="Main Warehouse" type="text" />
       </div>
       <div>

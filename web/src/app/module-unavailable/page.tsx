@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { getPlatformContext } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
@@ -48,7 +48,7 @@ export default async function ModuleUnavailablePage({
   const moduleName = module ? MODULE_NAMES[module] ?? "Module" : "Module";
   const featureName = feature ? FEATURE_NAMES[feature] : undefined;
   const context = await getPlatformContext();
-  const canManageModules = hasPlatformPermission(context.roles, "modules.manage");
+  const canManageModules = hasPlatformPermission(context.roles, "modules.manage", context.permissions);
 
   return (
     <main

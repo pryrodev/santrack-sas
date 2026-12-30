@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Tabs } from "@base-ui/react/tabs";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -38,13 +39,23 @@ function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canM
       if (!result.ok) throw new Error(result.error);
       return next;
     },
-    onSuccess: (next) => {
+    onMutate: (next) => {
+      const previous = { available, defaultEnabled };
       setAvailable(next.available);
       setDefaultEnabled(next.defaultEnabled);
+      return previous;
+    },
+    onSuccess: (next) => {
       toast.success(`${module.name} marketplace settings saved.`);
       router.refresh();
     },
-    onError: (error: Error) => toast.error(error.message),
+    onError: (error: Error, _next, previous) => {
+      if (previous) {
+        setAvailable(previous.available);
+        setDefaultEnabled(previous.defaultEnabled);
+      }
+      toast.error(error.message);
+    },
   });
 
   function save(nextAvailable: boolean, nextDefaultEnabled: boolean) {
@@ -66,9 +77,9 @@ function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canM
       <CardContent className="grid gap-3">
         <p className="text-sm text-muted-foreground">{module.description}</p>
         <p className="text-xs capitalize text-muted-foreground">{module.category.replaceAll("_", " ")}</p>
-        <div className="grid gap-2 border-t border-gray-200 pt-3">
+        <div className="grid gap-2 border-t border-border pt-3">
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Available for assignment</span>
+            <span>Assignable to workspaces</span>
             <Checkbox
               aria-label={`Make ${module.name} available for assignment`}
               checked={available}
@@ -77,7 +88,7 @@ function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canM
             />
           </label>
           <label className="flex items-center justify-between gap-3 text-sm">
-            <span>Enable for new companies</span>
+            <span>Default on for new companies</span>
             <Checkbox
               aria-label={`Enable ${module.name} for new companies by default`}
               checked={defaultEnabled}
@@ -88,7 +99,7 @@ function ModuleCatalogCard({ module, canManage }: { module: PlatformModule; canM
         </div>
         <p className="text-xs text-muted-foreground">
           {module.assignedWorkspaceCount} {module.assignedWorkspaceCount === 1 ? "workspace assignment" : "workspace assignments"}.
-          {!available ? " Existing assignments stay unchanged; this module is excluded from new assignments." : ""}
+          {!available ? " Existing workspace access stays on until removed in Workspace assignments." : ""}
         </p>
       </CardContent>
     </Card>
@@ -151,7 +162,7 @@ function ModuleAssignmentDialog({ company, modules, featureEntitlementsAvailable
                 <span className="grid min-w-0 gap-1">
                   <span className="flex flex-wrap items-center gap-2 text-sm font-medium">
                     {module.name}
-                    {!module.available ? <StatusBadge tone="neutral">Unavailable for new assignments</StatusBadge> : null}
+                    {!module.available ? <StatusBadge tone="neutral">Unavailable to add</StatusBadge> : null}
                   </span>
                   <span className="text-xs text-muted-foreground">{module.description}</span>
                   {!module.available && isEnabled ? (
@@ -292,12 +303,30 @@ export function PlatformModules({
   });
 
   return (
-    <div className="flex flex-col gap-5">
-      <section aria-labelledby="module-marketplace-title" className="grid gap-3">
+    <Tabs.Root defaultValue="catalog" className="grid min-w-0 gap-4">
+      <Tabs.List
+        aria-label="Business module management"
+        className="flex min-w-0 gap-1 overflow-x-auto border-b border-border"
+      >
+        <Tabs.Tab
+          value="catalog"
+          className="inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary"
+        >
+          Module catalog <Badge variant="outline">{modules.length}</Badge>
+        </Tabs.Tab>
+        <Tabs.Tab
+          value="assignments"
+          className="inline-flex min-h-10 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-active:border-primary data-active:text-primary"
+        >
+          Workspace assignments <Badge variant="outline">{companies.length}</Badge>
+        </Tabs.Tab>
+      </Tabs.List>
+
+      <Tabs.Panel value="catalog" className="grid min-w-0 gap-3 outline-none">
         <header className="grid gap-0.5">
-          <h2 id="module-marketplace-title" className="text-base font-semibold tracking-tight">Module catalog</h2>
+          <h2 className="text-base font-semibold tracking-tight">Module catalog</h2>
           <p className="text-sm text-muted-foreground">
-            Control which modules can be assigned and which are enabled by default. Existing workspace access remains active if a module leaves the marketplace.
+            Control which modules can be assigned and which are enabled for newly created companies. Existing workspace assignments are managed separately.
           </p>
         </header>
         {!featureEntitlementsAvailable ? (
@@ -307,20 +336,28 @@ export function PlatformModules({
         ) : null}
         {modules.length ? (
           <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {modules.map((module) => <ModuleCatalogCard key={module.key} module={module} canManage={canManage} />)}
+            {modules.map((module) => (
+              <ModuleCatalogCard
+                key={`${module.key}:${module.available}:${module.defaultEnabled}`}
+                module={module}
+                canManage={canManage}
+              />
+            ))}
           </div>
         ) : (
           <EmptyState icon={<Boxes />} message="No business modules are in the catalog yet." />
         )}
-      </section>
+      </Tabs.Panel>
 
-      <SharedDataTable
-        table={table}
-        title="Workspace assignments"
-        description={`${companies.length} companies`}
-        recordCount={companies.length}
-        emptyMessage={<EmptyState icon={<Boxes />} message="No companies found. Create a company to configure its modules." />}
-      />
-    </div>
+      <Tabs.Panel value="assignments" className="min-w-0 outline-none">
+        <SharedDataTable
+          table={table}
+          title="Workspace assignments"
+          description={`${companies.length} companies`}
+          recordCount={companies.length}
+          emptyMessage={<EmptyState icon={<Boxes />} message="No companies found. Create a company to configure its modules." />}
+        />
+      </Tabs.Panel>
+    </Tabs.Root>
   );
 }

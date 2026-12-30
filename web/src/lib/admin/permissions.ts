@@ -21,42 +21,20 @@ export const PLATFORM_PERMISSIONS = [
 
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
-export const PLATFORM_ROLES = [
-  "super_admin",
-  "platform_operator",
-  "support_agent",
-  "billing_admin",
-  "auditor",
-  "settings_admin",
-] as const;
+/** Role keys are database-backed and can be created by a Super Admin. */
+export type PlatformRole = string;
 
-export type PlatformRole = (typeof PLATFORM_ROLES)[number];
-
-const ROLE_PERMISSIONS: Record<PlatformRole, readonly PlatformPermission[]> = {
-  super_admin: PLATFORM_PERMISSIONS,
-  platform_operator: [
-    "overview.read",
-    "companies.read",
-    "companies.create",
-    "companies.status.update",
-    "users.read",
-    "users.manage",
-    "modules.read",
-    "modules.manage",
-  ],
-  support_agent: ["overview.read", "companies.read", "users.read", "support.read", "support.manage"],
-  billing_admin: ["overview.read", "companies.read", "billing.read", "billing.manage"],
-  auditor: ["overview.read", "companies.read", "users.read", "platform_admins.read", "audit_logs.read"],
-  settings_admin: ["overview.read", "settings.manage"],
-};
-
-export function platformPermissions(roles: readonly PlatformRole[]): ReadonlySet<PlatformPermission> {
-  return new Set(roles.flatMap((role) => ROLE_PERMISSIONS[role]));
+export function platformPermissions(
+  _roles: readonly PlatformRole[],
+  resolvedPermissions: readonly PlatformPermission[],
+): ReadonlySet<PlatformPermission> {
+  return new Set(resolvedPermissions);
 }
 
 export function hasPlatformPermission(
   roles: readonly PlatformRole[],
   permission: PlatformPermission,
+  resolvedPermissions: readonly PlatformPermission[],
 ): boolean {
-  return platformPermissions(roles).has(permission);
+  return platformPermissions(roles, resolvedPermissions).has(permission);
 }

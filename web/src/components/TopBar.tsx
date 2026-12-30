@@ -8,7 +8,7 @@ import { CommandSearch, type CommandSearchItem } from "./CommandSearch";
 import { AppLauncher, type AppLauncherItem } from "./AppLauncher";
 import { navGroups, roleCan } from "@/lib/nav";
 import type { UserRole } from "@/lib/supabase/database.types";
-import { hasPlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
+import { hasPlatformPermission, type PlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -44,6 +44,7 @@ export function TopBar({
   enabledModules = null,
   isPlatformAdmin = false,
   platformRoles = [],
+  platformPermissions = [],
   notifications = [],
   activityHref,
 }: {
@@ -56,6 +57,7 @@ export function TopBar({
   enabledModules?: string[] | null;
   isPlatformAdmin?: boolean;
   platformRoles?: PlatformRole[];
+  platformPermissions?: PlatformPermission[];
   notifications?: TopBarNotification[];
   activityHref?: string;
 }) {
@@ -98,12 +100,12 @@ export function TopBar({
         { id: "modules", label: "Business Modules", href: "/platform/modules", icon: "apps", permission: "modules.read" },
       ];
       platformApps.push(...platformCatalog
-        .filter((item) => hasPlatformPermission(platformRoles, item.permission))
+        .filter((item) => hasPlatformPermission(platformRoles, item.permission, platformPermissions))
         .map(({ permission: _permission, ...item }) => item));
-      if (hasPlatformPermission(platformRoles, "settings.manage")) {
+      if (hasPlatformPermission(platformRoles, "settings.manage", platformPermissions)) {
         platformApps.push({ id: "settings", label: "System Settings", href: "/settings?tab=system", icon: "settings" });
       }
-      if (hasPlatformPermission(platformRoles, "platform_admins.read")) {
+      if (hasPlatformPermission(platformRoles, "platform_admins.read", platformPermissions)) {
         platformApps.push({ id: "admin-roles", label: "System Access", href: "/settings?tab=roles", icon: "manage_accounts" });
       }
     }
@@ -150,7 +152,7 @@ export function TopBar({
     }
 
     return { favoriteApps: [...platformApps, ...enabled], moreApps: available };
-  }, [role, enabledModules, isAdmin, isPlatformAdmin, platformRoles]);
+  }, [role, enabledModules, isAdmin, isPlatformAdmin, platformRoles, platformPermissions]);
 
   return (
     <header className="sticky top-0 z-40 flex h-[52px] w-full items-center justify-between border-b border-gray-200 bg-white px-6 shadow-xs">

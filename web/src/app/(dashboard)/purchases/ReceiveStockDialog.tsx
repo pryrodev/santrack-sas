@@ -106,8 +106,8 @@ export function ReceiveStockDialog({
                   </div>
                 )}
                 <div>
-                  <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Product *</label>
-                  <select name="product_id" required className={`${inputCls} appearance-none`} value={productId} onChange={(event) => { setProductId(event.target.value); setConversionId(""); }}>
+                  <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Product <span className="text-error">*</span></label>
+                  <select name="product_id" required className={`${inputCls} appearance-none`} defaultValue="" value={productId} onChange={(event) => { setProductId(event.target.value); setConversionId(""); }}>
                     <option value="" disabled>Select product…</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
@@ -125,7 +125,7 @@ export function ReceiveStockDialog({
                 ) : null}
                 <div className="grid grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Warehouse *</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Warehouse <span className="text-error">*</span></label>
                     <select name="warehouse_id" required className={`${inputCls} appearance-none`} defaultValue="">
                       <option value="" disabled>Select…</option>
                       {warehouses.map((w) => (
@@ -163,7 +163,7 @@ export function ReceiveStockDialog({
                 {trackSerials ? <div><label className="block font-label-md text-label-md text-on-surface-variant mb-xs">Serial numbers * (one per base unit)</label><textarea name="serial_numbers" required className={inputCls} rows={3} placeholder="One serial number per line" /></div> : null}
                 <div className="grid grid-cols-2 gap-md">
                   <div>
-                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">{conversionId ? "Pack quantity *" : "Quantity *"}</label>
+                    <label className="block font-label-md text-label-md text-on-surface-variant mb-xs">{conversionId ? "Pack quantity " : "Quantity "}<span className="text-error">*</span></label>
                     <input name="quantity" required className={inputCls} placeholder="0" type="number" min="1" />
                   </div>
                   <div>

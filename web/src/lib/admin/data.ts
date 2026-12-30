@@ -1,37 +1,39 @@
-import { cache } from "react";
+﻿import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { USER_ID_HEADER } from "@/lib/supabase/constants";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hasPlatformPermission, PLATFORM_ROLES, type PlatformRole } from "@/lib/admin/permissions";
+import { hasPlatformPermission, PLATFORM_PERMISSIONS, type PlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 import { INVENTORY_FEATURES } from "@/features/platform/modules/inventoryFeatures";
+export type PlatformContext = {
+  userId: string | null;
+  isPlatformAdmin: boolean;
+  isPlatformSuperAdmin: boolean;
+  roles: PlatformRole[];
+  permissions: PlatformPermission[];
+};
 
 /**
  * Resolves the current user id and platform role memberships from request context.
  * are a platform admin. Cached per request. Defensive: if the is_platform_admin
  * column doesn't exist yet (migration not applied) or any query fails, returns
- * isPlatformAdmin=false rather than throwing Ã¢â‚¬â€ so the app degrades gracefully.
+ * isPlatformAdmin=false rather than throwing; the app degrades gracefully.
  */
 export const getPlatformContext = cache(
-  async (): Promise<{
-    userId: string | null;
-    isPlatformAdmin: boolean;
-    isPlatformSuperAdmin: boolean;
-    roles: PlatformRole[];
-  }> => {
+  async (): Promise<PlatformContext> => {
     try {
       const userId = (await headers()).get(USER_ID_HEADER);
-      if (!userId) return { userId: null, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [] };
+      if (!userId) return { userId: null, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [], permissions: [] };
 
-      // Untyped read Ã¢â‚¬â€ the column may not be in generated types yet.
+      // Untyped read; the column may not be in generated types yet.
       const sb = (await createClient()) as unknown as SupabaseClient;
       const { data, error } = await sb
         .from("profiles")
         .select("is_platform_admin")
         .eq("id", userId)
         .maybeSingle();
-      if (error) return { userId, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [] };
+      if (error) return { userId, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [], permissions: [] };
       const legacySuperAdmin = !!(data as { is_platform_admin?: boolean } | null)?.is_platform_admin;
       const { data: roleRows, error: rolesError } = await sb
         .from("platform_admin_memberships")
@@ -39,21 +41,28 @@ export const getPlatformContext = cache(
         .eq("user_id", userId);
       const assignedRoles = rolesError
         ? []
-        : ((roleRows ?? []) as { role: string }[])
-            .map((row) => row.role)
-            .filter((role): role is PlatformRole => PLATFORM_ROLES.includes(role as PlatformRole));
+        : ((roleRows ?? []) as { role: string }[]).map((row) => row.role);
       const roles = Array.from(new Set<PlatformRole>([
         ...(legacySuperAdmin ? ["super_admin" as const] : []),
         ...assignedRoles,
       ]));
+      const { data: permissionRows, error: permissionError } = roles.length
+        ? await sb.from("platform_role_permissions").select("permission_key").in("role_key", roles)
+        : { data: [], error: null };
+      const permissions = permissionError
+        ? []
+        : Array.from(new Set((permissionRows ?? [])
+            .map((row) => row.permission_key)
+            .filter((permission): permission is PlatformPermission => PLATFORM_PERMISSIONS.includes(permission as PlatformPermission))));
       return {
         userId,
         isPlatformAdmin: roles.length > 0,
         isPlatformSuperAdmin: roles.includes("super_admin"),
         roles,
+        permissions,
       };
     } catch {
-      return { userId: null, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [] };
+      return { userId: null, isPlatformAdmin: false, isPlatformSuperAdmin: false, roles: [], permissions: [] };
     }
   },
 );
@@ -74,7 +83,7 @@ export type CompanyRow = {
 
 /**
  * Lists every company (organization) on the platform with its owner and member
- * count. Platform-admin only Ã¢â‚¬â€ the caller (page) must gate on getPlatformContext.
+ * count. Platform-admin only; the caller (page) must gate on getPlatformContext.
  * Uses the service-role client to see across tenants.
  */
 export type CompanySummary = { total: number; active: number; totalUsers: number };
@@ -83,7 +92,7 @@ export type CompanyPage = { rows: CompanyRow[]; totalCount: number; summary: Com
 /** Overview counts only; avoid loading every company and profile for the dashboard. */
 export async function getCompanySummary(): Promise<CompanySummary> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.read")) return { total: 0, active: 0, totalUsers: 0 };
+  if (!hasPlatformPermission(context.roles, "companies.read", context.permissions)) return { total: 0, active: 0, totalUsers: 0 };
 
   const admin = createAdminClient();
   if (!admin) return { total: 0, active: 0, totalUsers: 0 };
@@ -112,7 +121,7 @@ export async function getCompanyPage(input: {
   descending: boolean;
 }): Promise<CompanyPage> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.read")) {
+  if (!hasPlatformPermission(context.roles, "companies.read", context.permissions)) {
     return { rows: [], totalCount: 0, summary: { total: 0, active: 0, totalUsers: 0 } };
   }
 
@@ -164,7 +173,7 @@ export async function getCompanyPage(input: {
     ? await admin.from("profiles").select("id, full_name").in("id", ownerIds)
     : { data: [], error: null };
   if (profilesRes.error) throw new Error("Could not load company owners.", { cause: profilesRes.error });
-  const ownerNames = new Map((profilesRes.data ?? []).map((profile) => [profile.id, profile.full_name ?? "—"] as const));
+  const ownerNames = new Map((profilesRes.data ?? []).map((profile) => [profile.id, profile.full_name ?? "â€”"] as const));
 
   return {
     rows: orgs.map((org) => {
@@ -175,7 +184,7 @@ export async function getCompanyPage(input: {
         currency: org.currency,
         createdAt: fmtDate(org.created_at),
         members: counts.get(org.id) ?? 0,
-        owner: ownerId ? ownerNames.get(ownerId) ?? "—" : "—",
+        owner: ownerId ? ownerNames.get(ownerId) ?? "â€”" : "â€”",
         active: org.is_active,
       };
     }),
@@ -209,6 +218,17 @@ export type PlatformAdminRow = {
   name: string;
   email: string;
   roles: PlatformRole[];
+  invitationStatus: "accepted" | "pending";
+  isSelf: boolean;
+};
+
+export type PlatformRoleDefinition = {
+  key: PlatformRole;
+  name: string;
+  description: string;
+  hierarchyLevel: number;
+  isSystem: boolean;
+  permissions: PlatformPermission[];
 };
 
 export type PlatformAuditRow = {
@@ -291,7 +311,7 @@ export async function getPlatformModuleData(): Promise<{
   featureEntitlementsAvailable: boolean;
 }> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "modules.read")) return { modules: [], companies: [], featureEntitlementsAvailable: false };
+  if (!hasPlatformPermission(context.roles, "modules.read", context.permissions)) return { modules: [], companies: [], featureEntitlementsAvailable: false };
   const admin = createAdminClient();
   if (!admin) return { modules: [], companies: [], featureEntitlementsAvailable: false };
   const [moduleResult, organizationResult, assignmentResult, featureCatalogResult, featureAssignmentResult] = await Promise.all([
@@ -342,14 +362,17 @@ export async function getPlatformModuleData(): Promise<{
       organizationId: organization.id,
       company: organization.name,
       companyActive: organization.is_active,
-      enabledModules: modules.filter((module) => assignments?.has(module.key)
-        ? assignments.get(module.key) === true
-        : module.available && module.defaultEnabled).map((module) => module.key),
+      enabledModules: modules
+        .filter((module) => assignments?.get(module.key) === true)
+        .map((module) => module.key),
+
       enabledInventoryFeatures: INVENTORY_FEATURES
-        .filter((feature) => featureAssignments?.get(`inventory_management:${feature.key}`)
-          ?? featureDefaults.get(`inventory_management:${feature.key}`)
-          ?? feature.defaultEnabled)
-        .map((feature) => feature.key),
+        .filter((feature) =>
+          featureAssignments.get(`inventory_management:${feature.key}`)
+            ?? featureDefaults.get(`inventory_management:${feature.key}`)
+            ?? feature.defaultEnabled,
+  )
+  .map((feature) => feature.key),
     };
   });
   const assignedWorkspaceCounts = new Map<string, number>();
@@ -391,7 +414,7 @@ export type PlatformSupportCompanyOption = { id: string; name: string };
 
 export async function getPlatformSupportCompanies(): Promise<PlatformSupportCompanyOption[]> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.manage")) return [];
+  if (!hasPlatformPermission(context.roles, "support.manage", context.permissions)) return [];
   const admin = createAdminClient();
   if (!admin) return [];
   const { data, error } = await admin.from("organizations").select("id, name").order("name");
@@ -401,7 +424,7 @@ export async function getPlatformSupportCompanies(): Promise<PlatformSupportComp
 
 export async function getPlatformSupportQueue(): Promise<PlatformSupportTicketRow[]> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.read")) return [];
+  if (!hasPlatformPermission(context.roles, "support.read", context.permissions)) return [];
   const admin = createAdminClient();
   if (!admin) return [];
   const { data: ticketRows, error } = await admin.from("platform_support_tickets")
@@ -445,7 +468,7 @@ export async function getPlatformSupportQueue(): Promise<PlatformSupportTicketRo
 
 export async function getPlatformSupportTicket(id: string): Promise<PlatformSupportTicketDetail | null> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.read")) return null;
+  if (!hasPlatformPermission(context.roles, "support.read", context.permissions)) return null;
   const admin = createAdminClient();
   if (!admin) return null;
   const { data: ticket, error } = await admin.from("platform_support_tickets").select("*").eq("id", id).maybeSingle();
@@ -515,7 +538,7 @@ export async function getPlatformRuntimeSettings(): Promise<Pick<PlatformSetting
 
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "settings.manage")) {
+  if (!hasPlatformPermission(context.roles, "settings.manage", context.permissions)) {
     throw new Error("You do not have permission to manage platform settings.");
   }
   const defaults: PlatformSettings = { ...await getPlatformRuntimeSettings(), defaultTrialDays: 14 };
@@ -549,7 +572,7 @@ export async function getPlatformBillingData(): Promise<{
   subscriptions: PlatformSubscriptionRow[];
 }> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "billing.read")) return { plans: [], subscriptions: [] };
+  if (!hasPlatformPermission(context.roles, "billing.read", context.permissions)) return { plans: [], subscriptions: [] };
 
   const admin = createAdminClient();
   if (!admin) return { plans: [], subscriptions: [] };
@@ -612,7 +635,7 @@ export async function getPlatformBillingData(): Promise<{
 /** Reads the latest audit events across all workspaces for platform auditors. */
 export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRow[]> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "audit_logs.read")) return [];
+  if (!hasPlatformPermission(context.roles, "audit_logs.read", context.permissions)) return [];
 
   const admin = createAdminClient();
   if (!admin) return [];
@@ -703,10 +726,42 @@ export async function getPlatformAuditLogs(limit = 100): Promise<PlatformAuditRo
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, limit);
 }
 
+/** Lists role definitions. Super Admin is hidden from lower platform roles. */
+export async function getPlatformRoleDefinitions(): Promise<PlatformRoleDefinition[]> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "platform_admins.read", context.permissions)) return [];
+  const admin = createAdminClient();
+  if (!admin) return [];
+
+  const [{ data: roleRows, error: rolesError }, { data: permissionRows, error: permissionsError }] = await Promise.all([
+    admin.from("platform_roles").select("role_key, name, description, hierarchy_level, is_system").order("hierarchy_level", { ascending: false }).order("name"),
+    admin.from("platform_role_permissions").select("role_key, permission_key"),
+  ]);
+  if (rolesError) throw new Error("Could not load platform role definitions.", { cause: rolesError });
+  if (permissionsError) throw new Error("Could not load platform role permissions.", { cause: permissionsError });
+  const permissionsByRole = new Map<string, Set<PlatformPermission>>();
+  for (const row of permissionRows ?? []) {
+    if (!PLATFORM_PERMISSIONS.includes(row.permission_key as PlatformPermission)) continue;
+    const rolePermissions = permissionsByRole.get(row.role_key) ?? new Set<PlatformPermission>();
+    rolePermissions.add(row.permission_key as PlatformPermission);
+    permissionsByRole.set(row.role_key, rolePermissions);
+  }
+  return (roleRows ?? [])
+    .filter((row) => context.isPlatformSuperAdmin || row.role_key !== "super_admin")
+    .map((row) => ({
+      key: row.role_key,
+      name: row.name,
+      description: row.description,
+      hierarchyLevel: row.hierarchy_level,
+      isSystem: row.is_system,
+      permissions: [...(permissionsByRole.get(row.role_key) ?? [])],
+    }));
+}
+
 /** Lists platform role assignments for users who may review admin access. */
 export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "platform_admins.read")) return [];
+  if (!hasPlatformPermission(context.roles, "platform_admins.read", context.permissions)) return [];
 
   const admin = createAdminClient();
   if (!admin) return [];
@@ -717,7 +772,10 @@ export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
   if (membershipError) throw new Error("Could not load platform admin roles.", { cause: membershipError });
 
   const memberships = (membershipRows ?? []) as { user_id: string; role: string }[];
-  const validMemberships = memberships.filter((row) => PLATFORM_ROLES.includes(row.role as PlatformRole));
+  const { data: roleCatalog, error: catalogError } = await admin.from("platform_roles").select("role_key");
+  if (catalogError) throw new Error("Could not load platform roles.", { cause: catalogError });
+  const validRoleKeys = new Set((roleCatalog ?? []).map((role) => role.role_key));
+  const validMemberships = memberships.filter((row) => validRoleKeys.has(row.role));
   const membershipIds = [...new Set(validMemberships.map((row) => row.user_id))];
   const [legacyProfiles, memberProfiles] = await Promise.all([
     admin.from("profiles").select("id, full_name").eq("is_platform_admin", true),
@@ -738,7 +796,10 @@ export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
 
   const { data: users, error: usersError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
   if (usersError) throw new Error("Could not load platform admin accounts.", { cause: usersError });
-  const userMap = new Map((users.users ?? []).map((user) => [user.id, user.email ?? "No email"] as const));
+  const userMap = new Map((users.users ?? []).map((user) => [user.id, {
+    email: user.email ?? "No email",
+    invitationStatus: user.confirmed_at ? "accepted" as const : "pending" as const,
+  }] as const));
   const rolesByUser = new Map<string, Set<PlatformRole>>();
   for (const row of validMemberships) {
     const role = row.role as PlatformRole;
@@ -755,15 +816,19 @@ export async function getPlatformAdmins(): Promise<PlatformAdminRow[]> {
   return userIds.map((userId) => ({
     userId,
     name: profileMap.get(userId) ?? "Unnamed user",
-    email: userMap.get(userId) ?? "Unavailable",
+    email: userMap.get(userId)?.email ?? "Unavailable",
     roles: [...(rolesByUser.get(userId) ?? [])].sort(),
-  })).sort((a, b) => a.name.localeCompare(b.name));
+    invitationStatus: userMap.get(userId)?.invitationStatus ?? "pending",
+    isSelf: userId === context.userId,
+  }))
+    .filter((row) => context.isPlatformSuperAdmin || !row.roles.includes("super_admin"))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** Platform company details are enriched only with domains the caller may read. */
 export async function getCompanyDetail(orgId: string): Promise<CompanyDetail | null> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.read")) return null;
+  if (!hasPlatformPermission(context.roles, "companies.read", context.permissions)) return null;
 
   const admin = createAdminClient();
   if (!admin) return null;
@@ -776,10 +841,10 @@ export async function getCompanyDetail(orgId: string): Promise<CompanyDetail | n
   if (!org) return null;
   const company = org as { id: string; name: string; currency: string; is_active: boolean; created_at: string; tax_rate: number; timezone: string };
 
-  const canReadUsers = hasPlatformPermission(context.roles, "users.read");
-  const canReadBilling = hasPlatformPermission(context.roles, "billing.read");
-  const canReadModules = hasPlatformPermission(context.roles, "modules.read");
-  const canReadSupport = hasPlatformPermission(context.roles, "support.read");
+  const canReadUsers = hasPlatformPermission(context.roles, "users.read", context.permissions);
+  const canReadBilling = hasPlatformPermission(context.roles, "billing.read", context.permissions);
+  const canReadModules = hasPlatformPermission(context.roles, "modules.read", context.permissions);
+  const canReadSupport = hasPlatformPermission(context.roles, "support.read", context.permissions);
 
   const [ownerMembership, subscriptionResult, moduleCatalog, moduleAssignments, supportResult] = await Promise.all([
     canReadUsers
@@ -854,9 +919,7 @@ export async function getCompanyDetail(orgId: string): Promise<CompanyDetail | n
   const explicitModules = new Map((moduleAssignments.data ?? []).map((assignment) => [assignment.module_key, assignment.enabled] as const));
   const enabledModules = canReadModules
     ? (moduleCatalog.data ?? [])
-        .filter((module) => explicitModules.has(module.module_key)
-          ? explicitModules.get(module.module_key) === true
-          : module.available && module.default_enabled)
+        .filter((module) => explicitModules.get(module.module_key) === true)
         .map((module) => ({ key: module.module_key, name: module.name }))
     : null;
 

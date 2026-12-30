@@ -76,7 +76,7 @@ function NewBundleDialog({ products }: { products: (Option & { sku: string })[] 
     >
       <div className="grid grid-cols-2 gap-md">
         <div>
-          <label className={labelCls}>Name *</label>
+          <label className={labelCls}>Name <span className="text-error">*</span></label>
           <input name="name" required className={fieldCls} placeholder="Starter Kit" type="text" />
         </div>
         <div>

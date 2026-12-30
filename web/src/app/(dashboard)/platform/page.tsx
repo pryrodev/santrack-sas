@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Building2, Boxes, CircleDollarSign, LifeBuoy, ShieldCheck } from "lucide-react";
 import { StatCards, type StatCardData } from "@/components/StatCards";
 import { EmptyState } from "@/components/EmptyState";
@@ -6,14 +6,14 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { getCompanySummary, getPlatformBillingData, getPlatformContext, getPlatformModuleData, getPlatformSupportQueue } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 
-export const metadata = { title: "Overview — SANTRACK" };
+export const metadata = { title: "Overview â€” SANTRACK" };
 
 export default async function PlatformPage() {
   const context = await getPlatformContext();
-  const canReadCompanies = hasPlatformPermission(context.roles, "companies.read");
-  const canReadBilling = hasPlatformPermission(context.roles, "billing.read");
-  const canReadModules = hasPlatformPermission(context.roles, "modules.read");
-  const canReadSupport = hasPlatformPermission(context.roles, "support.read");
+  const canReadCompanies = hasPlatformPermission(context.roles, "companies.read", context.permissions);
+  const canReadBilling = hasPlatformPermission(context.roles, "billing.read", context.permissions);
+  const canReadModules = hasPlatformPermission(context.roles, "modules.read", context.permissions);
+  const canReadSupport = hasPlatformPermission(context.roles, "support.read", context.permissions);
   const [companies, billing, modules, tickets] = await Promise.all([
     canReadCompanies ? getCompanySummary() : Promise.resolve({ total: 0, active: 0, totalUsers: 0 }),
     canReadBilling ? getPlatformBillingData() : Promise.resolve({ plans: [], subscriptions: [] }),
@@ -24,7 +24,7 @@ export default async function PlatformPage() {
   const activeSubscriptions = billing.subscriptions.filter((sub) => ["active", "trialing"].includes(sub.status)).length;
   const openTickets = tickets.filter((ticket) => ticket.status !== "closed").length;
   const stats: StatCardData[] = [];
-  if (canReadCompanies) stats.push({ id: "companies", label: "Companies", value: companies.total.toLocaleString(), description: `${companies.active} active workspaces · ${companies.totalUsers} users`, icon: <Building2 aria-hidden="true" className="size-5" /> });
+  if (canReadCompanies) stats.push({ id: "companies", label: "Companies", value: companies.total.toLocaleString(), description: `${companies.active} active workspaces Â· ${companies.totalUsers} users`, icon: <Building2 aria-hidden="true" className="size-5" /> });
   if (canReadBilling) stats.push({ id: "subscriptions", label: "Subscriptions", value: activeSubscriptions.toLocaleString(), description: `${billing.subscriptions.length} configured records`, icon: <CircleDollarSign aria-hidden="true" className="size-5" />, tone: "positive" });
   if (canReadModules) stats.push({ id: "modules", label: "Business modules", value: modules.modules.filter((module) => module.available).length.toLocaleString(), description: `Available across ${modules.companies.length} workspaces`, icon: <Boxes aria-hidden="true" className="size-5" /> });
   if (canReadSupport) stats.push({ id: "support", label: "Open support", value: openTickets.toLocaleString(), description: `${tickets.length} tickets in queue`, icon: <LifeBuoy aria-hidden="true" className="size-5" />, tone: openTickets ? "warning" : "positive" });

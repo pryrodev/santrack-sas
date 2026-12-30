@@ -1,10 +1,10 @@
-"use server";
+﻿"use server";
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getActiveOrg } from "@/lib/org";
 import { getPlatformContext } from "@/lib/admin/data";
-import { hasPlatformPermission, PLATFORM_ROLES, type PlatformRole } from "@/lib/admin/permissions";
+import { hasPlatformPermission, PLATFORM_PERMISSIONS, type PlatformPermission, type PlatformRole } from "@/lib/admin/permissions";
 import type { Json } from "@/lib/supabase/database.types";
 import { INVENTORY_FEATURES, isInventoryFeatureKey } from "@/features/platform/modules/inventoryFeatures";
 
@@ -45,7 +45,7 @@ async function recordPlatformAudit(
 /** Deletes one platform audit entry and retains an audit record of the deletion. */
 export async function deletePlatformAuditEvent(eventId: string): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "audit_logs.manage")) {
+  if (!hasPlatformPermission(context.roles, "audit_logs.manage", context.permissions)) {
     return { ok: false, error: "Only a platform super admin can delete audit entries." };
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(eventId)) {
@@ -143,7 +143,7 @@ export async function createOrgUser(formData: FormData): Promise<ActionResult> {
 // ---------------------------------------------------------------------------
 export async function createCompany(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.create")) {
+  if (!hasPlatformPermission(context.roles, "companies.create", context.permissions)) {
     return { ok: false, error: "You do not have permission to create companies." };
   }
 
@@ -257,7 +257,7 @@ export async function createCompany(formData: FormData): Promise<ActionResult> {
 
 export async function createBillingPlan(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+  if (!hasPlatformPermission(context.roles, "billing.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage billing plans." };
   }
 
@@ -309,7 +309,7 @@ export async function createBillingPlan(formData: FormData): Promise<ActionResul
 
 export async function updateBillingPlan(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+  if (!hasPlatformPermission(context.roles, "billing.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage billing plans." };
   }
   const id = String(formData.get("plan_id") ?? "");
@@ -360,7 +360,7 @@ export async function updateBillingPlan(formData: FormData): Promise<ActionResul
 
 export async function updatePlatformSubscription(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "billing.manage")) {
+  if (!hasPlatformPermission(context.roles, "billing.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage subscriptions." };
   }
 
@@ -428,7 +428,7 @@ export async function updatePlatformSubscription(formData: FormData): Promise<Ac
 
 export async function updatePlatformSettings(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "settings.manage")) {
+  if (!hasPlatformPermission(context.roles, "settings.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to update platform settings." };
   }
 
@@ -478,7 +478,7 @@ export async function updatePlatformSettings(formData: FormData): Promise<Action
 
 export async function updateOrganizationModules(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "modules.manage")) {
+  if (!hasPlatformPermission(context.roles, "modules.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage business modules." };
   }
   const organizationId = String(formData.get("organization_id") ?? "");
@@ -634,7 +634,7 @@ export async function updatePlatformModuleCatalog(input: {
   defaultEnabled: boolean;
 }): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "modules.manage")) {
+  if (!hasPlatformPermission(context.roles, "modules.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage the business module catalog." };
   }
   if (!input || typeof input.moduleKey !== "string" || !input.moduleKey.trim()) {
@@ -671,8 +671,9 @@ export async function updatePlatformModuleCatalog(input: {
       action: "module.catalog.updated",
       summary: `Updated marketplace settings for ${current.name}`,
       targetType: "platform_module",
-      targetId: current.module_key,
+      targetId: null,
       details: {
+        moduleKey: current.module_key,
         before: { available: current.available, defaultEnabled: current.default_enabled },
         after: { available: input.available, defaultEnabled },
       },
@@ -687,7 +688,7 @@ export async function updatePlatformModuleCatalog(input: {
 
 export async function createPlatformSupportTicket(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.manage")) {
+  if (!hasPlatformPermission(context.roles, "support.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage support tickets." };
   }
   const organizationId = String(formData.get("organization_id") ?? "");
@@ -742,7 +743,7 @@ export async function createPlatformSupportTicket(formData: FormData): Promise<A
 
 export async function updatePlatformSupportTicket(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.manage")) {
+  if (!hasPlatformPermission(context.roles, "support.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage support tickets." };
   }
   const id = String(formData.get("ticket_id") ?? "");
@@ -779,7 +780,7 @@ export async function updatePlatformSupportTicket(formData: FormData): Promise<A
 
 export async function addPlatformSupportNote(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "support.manage")) {
+  if (!hasPlatformPermission(context.roles, "support.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage support tickets." };
   }
   const id = String(formData.get("ticket_id") ?? "");
@@ -813,7 +814,7 @@ export async function addPlatformSupportNote(formData: FormData): Promise<Action
 // ---------------------------------------------------------------------------
 export async function setCompanyActive(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "companies.status.update")) {
+  if (!hasPlatformPermission(context.roles, "companies.status.update", context.permissions)) {
     return { ok: false, error: "You do not have permission to change company status." };
   }
 
@@ -847,7 +848,7 @@ export async function setCompanyActive(formData: FormData): Promise<ActionResult
 // ---------------------------------------------------------------------------
 export async function setPlatformRole(formData: FormData): Promise<ActionResult> {
   const context = await getPlatformContext();
-  if (!hasPlatformPermission(context.roles, "platform_admins.manage")) {
+  if (!hasPlatformPermission(context.roles, "platform_admins.manage", context.permissions)) {
     return { ok: false, error: "You do not have permission to manage platform admins." };
   }
 
@@ -857,10 +858,19 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
   const enabled = String(formData.get("enabled") ?? "true") === "true";
   if (!validEmail(email)) return { ok: false, error: "Enter a valid email address." };
   if (!fullName || fullName.length > 120) return { ok: false, error: "Enter a name under 120 characters." };
-  if (!PLATFORM_ROLES.includes(role)) return { ok: false, error: "Pick a valid platform role." };
+  if (!role) return { ok: false, error: "Pick a valid platform role." };
 
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: roleDefinition, error: roleError } = await admin.from("platform_roles").select("role_key").eq("role_key", role).maybeSingle();
+  if (roleError || !roleDefinition) return { ok: false, error: "Pick a valid platform role." };
+  if (role === "super_admin" && !context.isPlatformSuperAdmin) return { ok: false, error: "Only a Super Admin can grant Super Admin access." };
+  if (!context.isPlatformSuperAdmin) {
+    const { data: grantedPermissions, error: permissionError } = await admin.from("platform_role_permissions").select("permission_key").eq("role_key", role);
+    if (permissionError || (grantedPermissions ?? []).some((item) => !context.permissions.includes(item.permission_key as PlatformPermission))) {
+      return { ok: false, error: "You can only assign roles within your own permission level." };
+    }
+  }
 
   let target = null as Awaited<ReturnType<typeof admin.auth.admin.getUserById>>["data"]["user"];
   for (let page = 1; page <= 100; page += 1) {
@@ -885,6 +895,10 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
     invited = true;
   }
 
+  if (!enabled && target.id === context.userId) return { ok: false, error: "You cannot revoke your own administrator access." };
+  if (!enabled && role === "super_admin" && !context.isPlatformSuperAdmin) {
+    return { ok: false, error: "Only a Super Admin can revoke Super Admin access." };
+  }
   if (!enabled && role === "super_admin") {
     const { error: legacyFlagError } = await admin
       .from("profiles")
@@ -921,4 +935,285 @@ export async function setPlatformRole(formData: FormData): Promise<ActionResult>
   revalidatePath("/platform");
   revalidatePath("/settings");
   return { ok: true, message: invited ? "Invitation sent. They can set a password from the email to access SANTRACK." : "Administrator role assigned." };
+}
+
+async function hasOtherSuperAdmin(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  excludedUserId: string,
+) {
+  const [memberships, legacyAdmins] = await Promise.all([
+    admin.from("platform_admin_memberships").select("user_id").eq("role", "super_admin"),
+    admin.from("profiles").select("id").eq("is_platform_admin", true),
+  ]);
+  if (memberships.error || legacyAdmins.error) return null;
+  const adminUserIds = [
+    ...(memberships.data ?? []).map((row) => row.user_id),
+    ...(legacyAdmins.data ?? []).map((row) => row.id),
+  ];
+  return adminUserIds.some((userId) => userId !== excludedUserId);
+}
+
+/** Updates an existing platform administrator's display name and complete role set. */
+export async function updatePlatformAdmin(formData: FormData): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "platform_admins.manage", context.permissions)) {
+    return { ok: false, error: "You do not have permission to manage platform admins." };
+  }
+
+  const userId = String(formData.get("user_id") ?? "");
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const roles = [...new Set(formData.getAll("roles").map(String))] as PlatformRole[];
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return { ok: false, error: "Select a valid administrator." };
+  }
+  if (!fullName || fullName.length > 120) return { ok: false, error: "Enter a name under 120 characters." };
+  if (!roles.length) return { ok: false, error: "Select at least one valid platform role." };
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: roleDefinitions, error: rolesError } = await admin.from("platform_roles").select("role_key").in("role_key", roles);
+  if (rolesError || (roleDefinitions ?? []).length !== roles.length) return { ok: false, error: "Select valid platform roles." };
+  if (roles.includes("super_admin") && !context.isPlatformSuperAdmin) return { ok: false, error: "Only a Super Admin can grant Super Admin access." };
+  if (!context.isPlatformSuperAdmin) {
+    const { data: grantedPermissions, error: permissionError } = await admin.from("platform_role_permissions").select("permission_key").in("role_key", roles);
+    if (permissionError || (grantedPermissions ?? []).some((item) => !context.permissions.includes(item.permission_key as PlatformPermission))) {
+      return { ok: false, error: "You can only assign roles within your own permission level." };
+    }
+  }
+  const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(userId);
+  if (targetError || !targetData.user) return { ok: false, error: "Could not find this administrator account." };
+
+  const { data: existingMemberships, error: membershipsError } = await admin
+    .from("platform_admin_memberships")
+    .select("role")
+    .eq("user_id", userId);
+  if (membershipsError) return { ok: false, error: "Could not load this administrator's roles." };
+  const { data: profile, error: profileReadError } = await admin
+    .from("profiles")
+    .select("is_platform_admin")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileReadError) return { ok: false, error: "Could not load this administrator profile." };
+
+  const hadSuperAdmin = profile?.is_platform_admin || existingMemberships?.some((row) => row.role === "super_admin");
+  if (userId === context.userId && hadSuperAdmin && !roles.includes("super_admin")) {
+    return { ok: false, error: "You cannot remove your own Super Admin access." };
+  }
+  if (userId === context.userId && (existingMemberships ?? []).some((row) => !roles.includes(row.role))) {
+    return { ok: false, error: "You cannot remove your own administrator roles." };
+  }
+  if (hadSuperAdmin && !context.isPlatformSuperAdmin) return { ok: false, error: "Only a Super Admin can edit a Super Admin account." };
+  if (hadSuperAdmin && !roles.includes("super_admin")) {
+    const anotherSuperAdmin = await hasOtherSuperAdmin(admin, userId);
+    if (anotherSuperAdmin === null) return { ok: false, error: "Could not verify another Super Admin is available." };
+    if (!anotherSuperAdmin) return { ok: false, error: "Assign another Super Admin before removing the last one." };
+  }
+
+  const { error: profileError } = await admin.from("profiles").update({
+    full_name: fullName,
+    is_platform_admin: roles.includes("super_admin"),
+  }).eq("id", userId);
+  if (profileError) return { ok: false, error: "Could not update this administrator's profile." };
+
+  const { error: grantError } = await admin.from("platform_admin_memberships").upsert(
+    roles.map((role) => ({ user_id: userId, role, granted_by: context.userId })),
+    { onConflict: "user_id,role" },
+  );
+  if (grantError) return { ok: false, error: "Could not save the administrator roles." };
+
+  const rolesToRemove = (existingMemberships ?? []).map((row) => row.role).filter((role) => !roles.includes(role));
+  if (rolesToRemove.length) {
+    const { error: removeError } = await admin.from("platform_admin_memberships")
+      .delete().eq("user_id", userId).in("role", rolesToRemove);
+    if (removeError) return { ok: false, error: "The profile was updated, but some previous roles could not be removed." };
+  }
+
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.admin.updated",
+    summary: `Updated platform administrator ${targetData.user.email ?? userId}`,
+    targetType: "platform_user",
+    targetId: userId,
+    details: { fullName, roles },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/platform");
+  return { ok: true, message: "Administrator updated." };
+}
+
+/** Removes every platform role while preserving the user's SANTRACK account. */
+export async function revokePlatformAdminAccess(userId: string): Promise<ActionResult> {
+  const context = await getPlatformContext();
+  if (!hasPlatformPermission(context.roles, "platform_admins.manage", context.permissions)) {
+    return { ok: false, error: "You do not have permission to manage platform admins." };
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
+    return { ok: false, error: "Select a valid administrator." };
+  }
+  if (userId === context.userId) return { ok: false, error: "You cannot revoke your own administrator access." };
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: target, error: targetError } = await admin.auth.admin.getUserById(userId);
+  if (targetError || !target.user) return { ok: false, error: "Could not find this administrator account." };
+  const { data: profile, error: profileReadError } = await admin.from("profiles")
+    .select("is_platform_admin").eq("id", userId).maybeSingle();
+  if (profileReadError) return { ok: false, error: "Could not load this administrator profile." };
+  const { data: memberships, error: membershipReadError } = await admin.from("platform_admin_memberships")
+    .select("role").eq("user_id", userId);
+  if (membershipReadError) return { ok: false, error: "Could not load this administrator's roles." };
+  if (!profile?.is_platform_admin && !memberships?.length) {
+    return { ok: false, error: "This user no longer has platform administrator access." };
+  }
+
+  const isSuperAdmin = Boolean(profile?.is_platform_admin) || memberships?.some((row) => row.role === "super_admin");
+  if (isSuperAdmin && !context.isPlatformSuperAdmin) return { ok: false, error: "Only a Super Admin can revoke a Super Admin account." };
+  if (isSuperAdmin) {
+    const anotherSuperAdmin = await hasOtherSuperAdmin(admin, userId);
+    if (anotherSuperAdmin === null) return { ok: false, error: "Could not verify another Super Admin is available." };
+    if (!anotherSuperAdmin) return { ok: false, error: "Assign another Super Admin before revoking the last one." };
+  }
+
+  const { error: removeError } = await admin.from("platform_admin_memberships").delete().eq("user_id", userId);
+  if (removeError) return { ok: false, error: "Could not revoke this administrator's roles." };
+  const { error: legacyError } = await admin.from("profiles").update({ is_platform_admin: false }).eq("id", userId);
+  if (legacyError) return { ok: false, error: "Roles were revoked, but the legacy administrator flag could not be cleared." };
+
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.admin.revoked",
+    summary: `Revoked all platform administrator roles for ${target.user.email ?? userId}`,
+    targetType: "platform_user",
+    targetId: userId,
+    severity: isSuperAdmin ? "warning" : "info",
+    details: { roles: memberships?.map((row) => row.role) ?? [], enabled: false },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/platform");
+  return { ok: true, message: "Administrator access revoked. The account remains active." };
+}
+
+function roleKeyFromName(name: string) {
+  return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 56);
+}
+
+function selectedPermissions(formData: FormData) {
+  return [...new Set(formData.getAll("permissions").map(String))];
+}
+
+async function requireSuperAdmin() {
+  const context = await getPlatformContext();
+  if (!context.isPlatformSuperAdmin) return { context, error: "Only a Super Admin can manage role definitions." };
+  return { context, error: null };
+}
+
+/** Creates a configurable platform role and attaches its selected permission set. */
+export async function createPlatformRole(formData: FormData): Promise<ActionResult> {
+  const { context, error: accessError } = await requireSuperAdmin();
+  if (accessError) return { ok: false, error: accessError };
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const roleKey = roleKeyFromName(name);
+  const permissions = selectedPermissions(formData);
+  if (name.length < 2 || name.length > 80 || roleKey.length < 2) return { ok: false, error: "Enter a role name between 2 and 80 characters." };
+  if (description.length > 240) return { ok: false, error: "Keep the description under 240 characters." };
+  if (permissions.some((permission) => !PLATFORM_PERMISSIONS.includes(permission as PlatformPermission))) {
+    return { ok: false, error: "Choose permissions from the available list." };
+  }
+  if (roleKey === "super_admin") return { ok: false, error: "Super Admin is reserved as the highest system role." };
+
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { error: roleError } = await admin.from("platform_roles").insert({
+    role_key: roleKey,
+    name,
+    description,
+    hierarchy_level: 100,
+    is_system: false,
+  });
+  if (roleError) return { ok: false, error: roleError.code === "23505" ? "A role with that name already exists." : "Could not create this role." };
+  if (permissions.length) {
+    const { error: permissionsError } = await admin.from("platform_role_permissions").insert(
+      permissions.map((permission) => ({ role_key: roleKey, permission_key: permission })),
+    );
+    if (permissionsError) {
+      await admin.from("platform_roles").delete().eq("role_key", roleKey);
+      return { ok: false, error: "Could not save the role permissions." };
+    }
+  }
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.role_definition.created",
+    summary: `Created platform role ${name}`,
+    targetType: "platform_role",
+    targetId: null,
+    details: { roleKey, permissions },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/platform");
+  return { ok: true, message: "Role created." };
+}
+
+/** Replaces a role's permission bundle. The Super Admin role is immutable. */
+export async function updatePlatformRole(formData: FormData): Promise<ActionResult> {
+  const { context, error: accessError } = await requireSuperAdmin();
+  if (accessError) return { ok: false, error: accessError };
+  const roleKey = String(formData.get("role_key") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  const permissions = selectedPermissions(formData);
+  if (!roleKey || roleKey === "super_admin") return { ok: false, error: "The Super Admin role cannot be edited." };
+  if (name.length < 2 || name.length > 80 || description.length > 240) return { ok: false, error: "Check the role name and description." };
+  if (permissions.some((permission) => !PLATFORM_PERMISSIONS.includes(permission as PlatformPermission))) {
+    return { ok: false, error: "Choose permissions from the available list." };
+  }
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { error: updateError } = await admin.from("platform_roles").update({ name, description }).eq("role_key", roleKey);
+  if (updateError) return { ok: false, error: "Could not update this role." };
+  const { error: removeError } = await admin.from("platform_role_permissions").delete().eq("role_key", roleKey);
+  if (removeError) return { ok: false, error: "Could not update role permissions." };
+  if (permissions.length) {
+    const { error: addError } = await admin.from("platform_role_permissions").insert(
+      permissions.map((permission) => ({ role_key: roleKey, permission_key: permission })),
+    );
+    if (addError) return { ok: false, error: "Could not save the selected role permissions." };
+  }
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.role_definition.updated",
+    summary: `Updated platform role ${name}`,
+    targetType: "platform_role",
+    targetId: null,
+    details: { roleKey, permissions },
+  });
+  revalidatePath("/settings");
+  revalidatePath("/platform");
+  return { ok: true, message: "Role permissions saved." };
+}
+
+/** Deletes an unused custom role. Built-in roles and Super Admin remain protected. */
+export async function deletePlatformRole(roleKey: string): Promise<ActionResult> {
+  const { context, error: accessError } = await requireSuperAdmin();
+  if (accessError) return { ok: false, error: accessError };
+  if (!roleKey || roleKey === "super_admin") return { ok: false, error: "The Super Admin role cannot be deleted." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: MISSING_KEY };
+  const { data: role, error: roleError } = await admin.from("platform_roles").select("name").eq("role_key", roleKey).maybeSingle();
+  if (roleError || !role) return { ok: false, error: "Could not find this role." };
+  const { count, error: membersError } = await admin.from("platform_admin_memberships").select("user_id", { count: "exact", head: true }).eq("role", roleKey);
+  if (membersError) return { ok: false, error: "Could not check role assignments." };
+  if ((count ?? 0) > 0) return { ok: false, error: "Remove this role from all administrators before deleting it." };
+  const { error: deleteError } = await admin.from("platform_roles").delete().eq("role_key", roleKey);
+  if (deleteError) return { ok: false, error: "Could not delete this role." };
+  await recordPlatformAudit(admin, {
+    actorUserId: context.userId,
+    action: "platform.role_definition.deleted",
+    summary: `Deleted platform role ${role.name}`,
+    targetType: "platform_role",
+    targetId: null,
+    details: { roleKey },
+  });
+  revalidatePath("/settings");
+  return { ok: true, message: "Role deleted." };
 }

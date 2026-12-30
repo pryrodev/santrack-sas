@@ -123,7 +123,7 @@ export function CreateCompanyWizard() {
         {step === 1 ? (
           <form onSubmit={continueToOwner} className="grid gap-4">
             <div>
-              <label className={labelCls} htmlFor="company-name">Company name *</label>
+              <label className={labelCls} htmlFor="company-name">Company name <span className="text-error">*</span></label>
               <input
                 id="company-name"
                 value={companyName}
@@ -135,7 +135,7 @@ export function CreateCompanyWizard() {
               />
             </div>
             <div>
-              <label className={labelCls} htmlFor="company-currency">Currency *</label>
+              <label className={labelCls} htmlFor="company-currency">Currency <span className="text-error">*</span></label>
               <input
                 id="company-currency"
                 value={currency}
@@ -161,16 +161,16 @@ export function CreateCompanyWizard() {
               <p className="mt-0.5 text-sm font-semibold text-on-surface">{companyName.trim()} <span className="font-normal text-on-surface-variant">· {currency}</span></p>
             </div>
             <div>
-              <label className={labelCls} htmlFor="owner-name">Owner name *</label>
+              <label className={labelCls} htmlFor="owner-name">Owner name <span className="text-error">*</span></label>
               <input id="owner-name" value={ownerName} onChange={(event) => setOwnerName(event.target.value)} required autoFocus className={fieldCls} placeholder="Jane Doe" />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className={labelCls} htmlFor="owner-email">Owner email *</label>
+                <label className={labelCls} htmlFor="owner-email">Owner email <span className="text-error">*</span></label>
                 <input id="owner-email" type="email" value={ownerEmail} onChange={(event) => setOwnerEmail(event.target.value)} required className={fieldCls} placeholder="owner@acme.com" />
               </div>
               <div>
-                <label className={labelCls} htmlFor="owner-password">Temporary password *</label>
+                <label className={labelCls} htmlFor="owner-password">Temporary password <span className="text-error">*</span></label>
                 <input id="owner-password" type="password" value={ownerPassword} onChange={(event) => setOwnerPassword(event.target.value)} required minLength={6} className={fieldCls} placeholder="At least 6 characters" />
               </div>
             </div>

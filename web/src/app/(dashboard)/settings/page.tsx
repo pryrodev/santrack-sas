@@ -1,6 +1,6 @@
 import { getActiveOrg } from "@/lib/org";
 import { getProfile } from "@/lib/data";
-import { getPlatformAdmins, getPlatformContext, getPlatformSettings } from "@/lib/admin/data";
+import { getPlatformAdmins, getPlatformContext, getPlatformRoleDefinitions, getPlatformSettings } from "@/lib/admin/data";
 import { hasPlatformPermission } from "@/lib/admin/permissions";
 import { SettingsTabs } from "./SettingsTabs";
 import { getPlatformEmailOverview } from "@/features/platform/email/server";
@@ -14,11 +14,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     ? await getProfile(platformContext.userId)
     : { fullName: null, avatarUrl: null };
   const canManage = org?.role === "owner" || org?.role === "admin";
-  const canManagePlatformSettings = hasPlatformPermission(platformContext.roles, "settings.manage");
-  const canReadPlatformAdmins = hasPlatformPermission(platformContext.roles, "platform_admins.read");
-  const [platformSettings, platformAdmins] = await Promise.all([
+  const canManagePlatformSettings = hasPlatformPermission(platformContext.roles, "settings.manage", platformContext.permissions);
+  const canReadPlatformAdmins = hasPlatformPermission(platformContext.roles, "platform_admins.read", platformContext.permissions);
+  const [platformSettings, platformAdmins, platformRoleDefinitions] = await Promise.all([
     canManagePlatformSettings ? getPlatformSettings() : Promise.resolve(null),
     canReadPlatformAdmins ? getPlatformAdmins() : Promise.resolve(null),
+    canReadPlatformAdmins ? getPlatformRoleDefinitions() : Promise.resolve(null),
   ]);
   const platformEmail = canManagePlatformSettings ? await getPlatformEmailOverview() : null;
 
@@ -41,7 +42,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           platformSettings={platformSettings}
           platformEmail={platformEmail}
           platformAdmins={platformAdmins}
-          canManagePlatformAdmins={hasPlatformPermission(platformContext.roles, "platform_admins.manage")}
+          platformRoleDefinitions={platformRoleDefinitions}
+          canManagePlatformAdmins={hasPlatformPermission(platformContext.roles, "platform_admins.manage", platformContext.permissions)}
+          canManageRoleDefinitions={platformContext.isPlatformSuperAdmin}
           initialTab={
             requestedTab === "roles" && canReadPlatformAdmins && platformAdmins
               ? "roles"
